@@ -17,6 +17,7 @@ const ชุด: [string, string][] = [
   ["tests/tools/test-self-skip.test.mjs", "ตัวตรวจข้อทดสอบข้ามตัวเองเมื่อไม่มีข้อมูล + รายงานข้อที่ข้ามแยกตามเหตุผล"],
   ["tests/tools/thai-guard.test.mjs", "ตัวกันภาษาไทย (Stop hook ร่าง · บอสวางใน settings เอง): ประโยคอังกฤษตีกลับ · ไทย+ชื่อไฟล์/โค้ดผ่าน · ไม่ตีซ้ำ"],
   ["tests/tools/local-folder.test.mjs", "โฟลเดอร์ในเครื่องรวมที่ .local: ตัวกลางที่อยู่ · git/Vercel ไม่เก็บ · commit/push ไฟล์ .local ถูกปฏิเสธ · ตัวตรวจกุญแจไม่เปิดโฟลเดอร์ prod-secrets/prod-backups · เครื่องมือไม่กวาด · ตัวย้าย (26 พ.ย. 69)"],
+  ["tests/tools/heavy-guard.test.mjs", "เครื่องกันงานหนักซ้อนรอบตรวจเต็ม: มีรอบเต็มรัน = npm run test:unit/typecheck/build/checks/playwright ถูกปฏิเสธ (บอกรอบไหน) · ตัวรอบเองรันได้ · ไม่มีล็อก = รันได้ (บอสสั่ง 30 พ.ย. 69)"],
   ["tests/tools/private-outside-repo.test.mjs", "สำรองฐานจริง + กุญแจ อยู่นอก repo (รากส่วนตัว pms-private): โฟลเดอร์ชื่อ prod-backups/prod-secrets ใต้ repo = ตก · db:push/ตัวสำรองไม่เจอที่เก็บ = หยุด ไม่สร้างใหม่ (26 พ.ย. 69)"],
   ["tests/tools/proof-folder.test.mjs", "โฟลเดอร์พิสูจน์บนโค้ดเดิม: ชื่อมี $ { } = หยุด · ห้ามอยู่ในโฟลเดอร์ทำงาน/หลัก · ลบถอดลิงก์ก่อน (11 พ.ย. 69)"],
   ["tests/tools/nested-playwright-isolation.test.mjs", "ข้อทดสอบเครื่องมือที่รัน playwright ซ้อนไม่แตะของรอบ: ไฟล์บันทึก · ล็อก · โฟลเดอร์ผล · รายงาน JSON (รอบ deploy22 ครั้งที่ 4 ล้ม 16 พ.ย. 69)"],
