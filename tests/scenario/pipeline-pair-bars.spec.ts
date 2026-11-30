@@ -20,6 +20,25 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await ก?.ลบ(); await ข?.ลบ(); });
 
+// ── รอภาพเคลื่อนไหวของแท่งจบก่อนวัดความสูง (บอสสั่ง 30 พ.ย. 69 · ห้ามรอเวลาคงที่) ──────────────────────────────────────────
+//   แท่งโตด้วย transition "height .7s" (Charts.tsx) · รอบตรวจ deploy40 วัด 84 ms หลังกรอง: ก ได้ 34.77 px จากปลายทาง ~218 px (ปลายทางใน DOM
+//   ก 202.15 · ข 40.43 หน่วยกราฟ) → "ก สูงกว่า ข" ตกทั้งที่ข้อมูลถูก · รอด้วยเหตุการณ์ของเบราว์เซอร์: ภาพเคลื่อนไหวทุกตัวของแท่ง .finished
+//   แล้วตรวจว่าความสูงบนจอ = ความสูงปลายทาง (attribute × สเกลของ svg) · แท่งที่มีค่ายังสูง 0 = ยังไม่เริ่มวาด (setTimeout 60 ms ของกราฟ) = ยังไม่นิ่ง
+async function รอแท่งนิ่ง(แท่ง: import("@playwright/test").Locator) {
+  await expect.poll(() => แท่ง.evaluateAll(async es => {
+    // allSettled: ภาพเคลื่อนไหวที่ถูกยกเลิก (ค่าเปลี่ยนกลางทาง → เริ่มตัวใหม่) ปฏิเสธ finished — รอบถัดของ poll จับตัวใหม่
+    await Promise.allSettled(es.flatMap(e => e.getAnimations().map(a => a.finished)));
+    let ห่างสุด = 0;
+    for (const e of es as SVGRectElement[]) {
+      const ปลาย = e.height.baseVal.value;
+      if (Number(e.getAttribute("data-value")) > 0 && ปลาย <= 0) return Infinity;   // ยังไม่เริ่มวาด
+      const สเกล = e.ownerSVGElement?.getScreenCTM()?.d ?? 1;
+      ห่างสุด = Math.max(ห่างสุด, Math.abs(e.getBoundingClientRect().height - ปลาย * สเกล));
+    }
+    return ห่างสุด;
+  }), { message: "แท่งโตจนถึงความสูงปลายทาง (ภาพเคลื่อนไหวจบ)", timeout: 15_000 }).toBeLessThan(0.5);
+}
+
 test("[H·hq] ภาพรวมยอดขาย หลายดีลเลอร์: กราฟยอดขายเทียบเป้า = หลอดแนวนอน (ไม่ใช่แท่งตั้ง)", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await open(page, "hq", "/hq/pipeline");
@@ -48,6 +67,7 @@ test("[H·hq] ภาพรวมยอดขาย ระดับจังห�
   await expect(กราฟ.locator(".bar-grow"), "ไม่มีหลอดนอน").toHaveCount(0);
   const แท่ง = กล่อง.locator("rect[data-bar-col]");
   await expect(แท่ง, "2 ดีลเลอร์ของข้อ × 2 ชุด").toHaveCount(4, { timeout: 20_000 });
+  await รอแท่งนิ่ง(แท่ง);
   const ข้อมูล = await แท่ง.evaluateAll(es => es.map(e => ({ key: e.getAttribute("data-bar-col") ?? "", ชุด: e.getAttribute("data-bar-series") ?? "", v: Number(e.getAttribute("data-value")), ล่าง: e.getBoundingClientRect().bottom, สูง: e.getBoundingClientRect().height })));
   for (const d of ข้อมูล) expect(Math.abs(d.ล่าง - ข้อมูล[0].ล่าง), `แท่ง ${d.key} ตั้งบนแกนเดียวกัน`).toBeLessThan(1.5);
   const ตาราง = await page.locator("table[aria-label='ตารางผลงานดีลเลอร์'] tbody tr").evaluateAll(trs => trs.map(tr => ({

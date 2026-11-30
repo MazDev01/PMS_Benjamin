@@ -75,8 +75,12 @@ export function KpiCard({ kpi, label, value, rawValue, unit, empty, sub, บร�
             </InfoTip></span>}
           </span>
           <b data-testid={testId} data-value={rawValue ?? ""} style={{ ...ตัวเลข, marginTop: 4, color: ว่าง ? "#9ca3af" : danger ? "#dc2626" : ตัวเลข.color }}>{ว่าง ? "—" : value}</b>
+          {/* บรรทัดใต้ตัวเลขมีที่เสมอ (บอสสั่ง 30 พ.ย. 69 · เลือก ก) — เดิมตอนกำลังโหลด/ไม่มีข้อมูล (value = null) ไม่มีบรรทัดนี้
+              ข้อมูลมาแล้วหน่วยโผล่ การ์ดสูงขึ้นหนึ่งบรรทัด ดันตารางข้างล่างลง ~20px (รอบตรวจ deploy40: กดรูปตาในตารางพลาด)
+              ไม่มีหน่วย = บรรทัดว่างล่องหน (ไม่มีข้อความ · ไม่ถูกอ่าน) · ข้อทดสอบ tests/scenario/kpi-card-no-shift.spec.ts */}
           {บรรทัดล่าง && !ว่าง ? <span data-kpi-line style={{ ...ป้าย, fontSize: "0.76rem" }}>{บรรทัดล่าง}</span>
-            : สั้น && <span data-kpi-unit style={{ ...ป้าย, fontSize: "0.76rem" }}>{สั้น}</span>}
+            : สั้น ? <span data-kpi-unit style={{ ...ป้าย, fontSize: "0.76rem" }}>{สั้น}</span>
+            : <span aria-hidden data-kpi-line-slot style={{ ...ป้าย, fontSize: "0.76rem", visibility: "hidden" }}>{" "}</span>}
         </span>
         {ring !== undefined
           ? <span data-kpi-ring={ring ?? ""} style={{ flexShrink: 0 }}><ProgressRing pct={ring} size={50} /></span>
