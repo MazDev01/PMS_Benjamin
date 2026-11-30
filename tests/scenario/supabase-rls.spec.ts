@@ -5,6 +5,7 @@ import { EXISTING_CUSTOMER_ID } from "./global-setup";
 import { วางใบเดิมที่ฐาน, ลบใบทดสอบที่ฐาน } from "./legacyQuotes";
 import { adminClient } from "./testDealers";
 import { ถือแถวกลาง } from "./sharedRowLock";
+import { สร้างสาขาของข้อ } from "./ownDealer";
 
 // กฎความปลอดภัยที่ "มีจริงเฉพาะโหมด supabase" — RLS / สิทธิ์เขียน / FK / ตัวนับเลขที่ (M5)
 //
@@ -152,34 +153,34 @@ test("[rpc-guard] ดีลเลอร์เรียก RPC 'ออกเล�
 });
 
 test("[rpc] ใบที่ส่งแล้วและเลยกำหนด ถูกปิดเป็น 'หมดอายุ' · HQ สั่งไม่ได้ (H5+C3)", async () => {
-  const ryg = await signIn(RYG);
-  const hq  = await signIn(ADMIN);
-  const id = "TEST-RLS-EXPIRE";
+  // สาขาของข้อเอง (บอสสั่ง 30 พ.ย. 69 · คิวรอบหน้างาน 3) — เดิมใช้ RYG (บัญชีร่วม): แอปดีลเลอร์ปิดใบหมดอายุของสาขาตัวเองทุกครั้งที่เปิด
+  //   รอบตรวจ deploy40 (บันทึก Kong 09:42:18): อ่าน "ก่อน" = sent_to_client (18.424) → HQ สั่ง ได้ 0 (18.430) → ข้ออื่นใน worker อื่นเปิดแอป RYG
+  //   สั่งปิดแทรก (18.437) → อ่าน "หลัง" = expired (18.438) → ตกทั้งที่ HQ ไม่ได้เปลี่ยนอะไร · สาขาของข้อไม่มีใครเปิดแอป = ตรวจตรงเป๊ะได้
+  const ส = await สร้างสาขาของข้อ({ จังหวัด: "ตราด" });
+  const id = `TEST-RLS-EXPIRE-${ส.รหัส}`;
   try {
+    const sd = await signIn(ส.บัญชี);
+    const hq = await signIn(ADMIN);
     // ใบเดิมที่ส่งแล้วและเลยกำหนด — สร้างผ่านแอปไม่ได้แล้ว (ด่าน 3) จึงวางที่ฐานตรง ๆ (ข้อนี้วัดสิทธิ์สั่งปิดใบหมดอายุ)
-    วางใบเดิมที่ฐาน([{ id, dealer_code: "RYG", customer: "เทสต์อัตโนมัติ", status: "sent_to_client", expiry: "2026-01-01", date: "2025-12-01" }]);
+    วางใบเดิมที่ฐาน([{ id, dealer_code: ส.รหัส, customer: "เทสต์อัตโนมัติ", status: "sent_to_client", expiry: "2026-01-01", date: "2025-12-01" }]);
+    const สถานะ = async () => (await sd.from("quotations").select("status").eq("id", id)).data?.[0]?.status;
+    expect(await สถานะ(), "วางใบแล้ว = ส่งแล้ว").toBe("sent_to_client");
 
     // HQ เรียกได้แต่ไม่มีสิทธิ์เขียนงานขาย → ต้องไม่ปิดใบของใครเลย
-    //
-    // จดสถานะไว้ "ทันทีก่อน" ให้ HQ เรียก แล้วเทียบว่าไม่เปลี่ยน — ห้ามล็อกค่าไว้เป็น sent_to_client ตายตัว
-    //   เพราะแอปฝั่งดีลเลอร์สั่งปิดใบหมดอายุของสาขาตัวเองอัตโนมัติทุกครั้งที่เปิดแอป (expireOverdue ใน SalesContext)
-    //   ตอนรันชุดเต็ม สเปกอื่นที่ล็อกอินเป็น RYG จะไปปิดใบทดสอบใบนี้ให้เอง = ถูกต้องตามระบบ ไม่ใช่ HQ เป็นคนปิด
-    //   สิ่งที่เทสต์นี้ต้องพิสูจน์คือ "HQ ไม่ได้เปลี่ยนอะไร" เท่านั้น
-    const before = (await ryg.from("quotations").select("status").eq("id", id)).data?.[0]?.status;
     const byHQ = await hq.rpc("expire_quotations", { p_as_of: "2026-06-30" });
     expect(byHQ.error).toBeNull();
     expect(Number(byHQ.data), "HQ ต้องปิดใบของดีลเลอร์ไม่ได้").toBe(0);
-    expect((await ryg.from("quotations").select("status").eq("id", id)).data?.[0]?.status,
-      "HQ ต้องไม่เปลี่ยนสถานะใบของดีลเลอร์").toBe(before);
+    expect(await สถานะ(), "HQ ต้องไม่เปลี่ยนสถานะใบของดีลเลอร์").toBe("sent_to_client");
 
     // สาขาเจ้าของเรียกเอง → ใบของตัวเองต้องถูกปิด
-    const byDealer = await ryg.rpc("expire_quotations", { p_as_of: "2026-06-30" });
+    const byDealer = await sd.rpc("expire_quotations", { p_as_of: "2026-06-30" });
     expect(byDealer.error).toBeNull();
-    expect((await ryg.from("quotations").select("status").eq("id", id)).data?.[0]?.status,
-      "ใบที่เลยกำหนดต้องกลายเป็นหมดอายุ").toBe("expired");
+    expect(Number(byDealer.data), "สาขาของข้อมีใบเลยกำหนดใบเดียว").toBe(1);
+    expect(await สถานะ(), "ใบที่เลยกำหนดต้องกลายเป็นหมดอายุ").toBe("expired");
   } finally {
-    // ใบที่ส่งแล้ว/หมดอายุลบด้วยกุญแจไม่ได้แล้ว (ใบ 0228) — ล้างที่ฐานทดสอบตรง ๆ ไม่งั้นค้างแล้วรอบหน้าวางใบเลขเดิมไม่ได้
+    // ใบที่ส่งแล้ว/หมดอายุลบด้วยกุญแจไม่ได้แล้ว (ใบ 0228) — ล้างที่ฐานทดสอบตรง ๆ แล้วลบสาขาของข้อ
     ลบใบทดสอบที่ฐาน(`id = '${id}'`);
+    await ส.ลบ();
   }
 });
 
