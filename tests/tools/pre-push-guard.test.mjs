@@ -129,11 +129,11 @@ try {
   //     CLI ปลอมจดเวลาที่ถูกเรียก (วางทับที่ node_modules/.bin ของ repo ทดสอบ · ผลแบบรายการล้วน = แบบที่คนรันเองได้) · โปรเซสถือล็อกจบเองหลัง 3 วิ → ถามฐานต้องเกิดหลังล็อกปล่อย
   const ล็อก = join(ที่, "prod.lock"), จด = join(ที่, "npx-called.txt"), ถังnpx2 = ถังnpx;
   // จดว่าถูกเรียกด้วย echo ล้วน (เวลา = เวลาแก้ไฟล์) — ไม่ซ้อนเครื่องหมายคำพูดใน cmd
-  writeFileSync(join(ถังnpx2, "supabase.CMD"), `@echo called> "${จด}"
+  writeFileSync(join(ถังnpx2, "supabase.CMD"), `@echo called %*> "${จด}"
 @echo [{"version":"0001"},{"version":"0002"}]
 `);
   writeFileSync(join(ถังnpx2, "supabase"), `#!/bin/sh
-echo called > '${จด}'
+echo called "$@" > '${จด}'
 echo '[{"version":"0001"},{"version":"0002"}]'
 `, { mode: 0o755 });
   const ถือ = spawn(process.execPath, ["-e", "setTimeout(()=>{}, 3000)"], { stdio: "ignore" });
@@ -146,7 +146,23 @@ echo '[{"version":"0001"},{"version":"0002"}]'
 `); p.on("exit", code => r({ code, ออก })); });
   const ปล่อยเมื่อ = await ถือจบ, ถามเมื่อ = existsSync(จด) ? statSync(จด).mtimeMs : 0;
   ผล(/⏳ รอ — งาน "db:push:prod"/.test(h3.ออก) && ถามเมื่อ > 0 && ถามเมื่อ >= ปล่อยเมื่อ,
-    `บอสกำลัง db:push → git push รอจนงานนั้นจบแล้วค่อยถามฐานจริง (ถาม ${ถามเมื่อ ? ถามเมื่อ - ปล่อยเมื่อ : "ไม่ถาม"} ms หลังปล่อย)`, h3.ออก);} finally {
+    `บอสกำลัง db:push → git push รอจนงานนั้นจบแล้วค่อยถามฐานจริง (ถาม ${ถามเมื่อ ? ถามเมื่อ - ปล่อยเมื่อ : "ไม่ถาม"} ms หลังปล่อย)`, h3.ออก);
+
+  // 12) คำสั่งถามฐานจริงบอกโฟลเดอร์ทำงานตรง ๆ (--workdir <ที่ผูกฐานจริง>) — ไม่พึ่ง cwd (27 พ.ย. 69 · ลงใบ 0305 ตกเพราะ CLI เดินหา supabase/config.toml ขึ้นไปเจอของ repo)
+  //     ตกบนโค้ดเดิม: คำสั่งไม่มี --workdir
+  const อาร์กที่ถาม = existsSync(จด) ? readFileSync(จด, "utf8") : "";
+  ผล(/--workdir/.test(อาร์กที่ถาม) && อาร์กที่ถาม.replace(/\\/g, "/").includes(ผูกแล้ว.replace(/\\/g, "/")), "ถามฐานจริงด้วย --workdir <ที่ผูกฐานจริง> (ไม่พึ่ง cwd)", อาร์กที่ถาม);
+
+  // 13) ไม่ตั้ง PMS_PROD_OPS_DIR + ที่ผูกฐานจริงนอก repo (<รากส่วนตัว>/prod-ops) ไม่มี → ปฏิเสธ บอกที่อยู่ ไม่ถอยไป .local/prod-ops
+  //     กันถอย: ค่าตั้งต้นต้องเป็น ที่ส่วนตัว("prod-ops") (บนโค้ด 74b1f634 ข้อนี้ผ่านเพราะ ที่ใน("prod-ops") ชี้ที่ส่วนตัวชั่วคราว · ข้อ 12 ตก)
+  const ส่วนตัวปลอม = join(ที่, "private");
+  mkdirSync(ส่วนตัวปลอม, { recursive: true });
+  const envไม่ตั้ง = { ...env, PMS_PRIVATE_ROOT: ส่วนตัวปลอม };
+  delete envไม่ตั้ง.PMS_PROD_OPS_DIR;
+  const h4 = spawnSync(process.execPath, ["scripts/git-hooks/pre-push.mjs", "origin", "https://github.com/MazDev01/PMS_Benjamin.git"],
+    { cwd: repo, encoding: "utf8", env: envไม่ตั้ง, input: `refs/heads/monorepo ${B} refs/heads/monorepo ${"0".repeat(40)}\n` });
+  ผล(h4.status !== 0 && /ตรวจใบปรับฐานบนฐานจริงไม่ได้/.test(h4.stderr) && h4.stderr.replace(/\\/g, "/").includes(`${ส่วนตัวปลอม.replace(/\\/g, "/")}/prod-ops`) && !/\.local\/prod-ops/.test(h4.stderr),
+    "ไม่ตั้ง PMS_PROD_OPS_DIR + ไม่มี <รากส่วนตัว>/prod-ops → ปฏิเสธ บอกที่อยู่นอก repo (ไม่ถอยไป .local)", h4.stdout + h4.stderr);} finally {
   rmSync(ที่, { recursive: true, force: true });
 }
 console.log(ตก ? `FAIL ${ตก}` : "ALL PASS");

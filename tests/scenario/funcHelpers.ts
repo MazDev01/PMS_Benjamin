@@ -95,18 +95,35 @@ export async function loginUI(page: Page, origin: string, path: string, who: Acc
 
 // ── ฝั่ง DB: ใช้ยืนยันว่าสิ่งที่กดบนหน้าจอ "ลงฐานข้อมูลจริง" ไม่ใช่แค่ขึ้นบนจอ ──
 // ใช้ client เดิมซ้ำต่อบัญชี — ล็อกอินใหม่ทุกครั้งจะโดน rate limit ของ Supabase Auth
-const clients = new Map<string, Promise<SupabaseClient>>();
-export function db(who: Account): Promise<SupabaseClient> {
-  const cached = clients.get(who.email);
-  if (cached) return cached;
-  const p = (async () => {
+// ⚠️ ต้องตรวจอายุการล็อกอินก่อนคืน client ที่จำไว้ (แบบ getSession ใน helpers.ts · 13 ต.ค. 69) และจำตาม "อีเมล + รหัสผ่าน"
+//    รอบตรวจ deploy39 (27 พ.ย. 69 · hq-quote-save-stale ไม่นิ่ง · ยืนยันจากบันทึกล็อกอินของฐานทดสอบ): สาขาของข้อสุ่มรหัสได้ ZTKFB ซ้ำกับ
+//    calendar-create ที่ worker เดียวกันใช้แล้วลบไปเมื่อ 11 นาทีก่อน → db() คืน client เก่า (ใบผ่านหมดอายุ · บัญชีเดิมถูกลบ = ต่ออายุไม่ได้)
+//    → supabase-js ทิ้งเซสชันแล้วส่งด้วยกุญแจ anon → "permission denied for table leads" · บัญชีสร้างใหม่ได้รหัสผ่านใหม่ทุกครั้ง (ownDealer.ts)
+//    จึงจำตามอีเมล+รหัสผ่าน (บัญชีใหม่ = ล็อกอินใหม่) และใบผ่านเหลือไม่ถึง 60 วินาที = ล็อกอินใหม่
+// ข้อพิสูจน์: tests/scenario/db-client-cache.spec.ts
+const clients = new Map<string, Promise<{ sb: SupabaseClient; หมด: number }>>();
+const ยังใช้ได้อยู่ = (หมด: number) => หมด * 1000 - Date.now() > 60_000;
+export async function db(who: Account): Promise<SupabaseClient> {
+  const คีย์ = `${who.email}\n${who.password}`;
+  const cached = clients.get(คีย์);
+  if (cached) {
+    const x = await cached;   // ล็อกอินไม่ผ่าน = ถูกลบออกจากที่จำแล้ว (ด้านล่าง) · ผิดพลาดส่งต่อให้ผู้เรียกเห็น
+    if (ยังใช้ได้อยู่(x.หมด)) return x.sb;
+    if (clients.get(คีย์) === cached) clients.delete(คีย์);
+    else return db(who);   // ระหว่างรอ อีกสายล็อกอินใหม่ไปแล้ว — ใช้ของสายนั้น
+  }
+  let p!: Promise<{ sb: SupabaseClient; หมด: number }>;   // ตัวเองใช้ตัวเองตอนล็อกอินไม่ผ่าน (หลัง clients.set แล้ว)
+  p = (async () => {
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error } = await sb.auth.signInWithPassword(who);
-    if (error) throw new Error(`ล็อกอิน DB ${who.email} ไม่ผ่าน: ${error.message}`);
-    return sb;
+    const { data, error } = await sb.auth.signInWithPassword(who);
+    if (error || !data.session) {
+      if (clients.get(คีย์) === p) clients.delete(คีย์);   // ล็อกอินไม่ผ่าน = ไม่จำ (ครั้งหน้าลองใหม่)
+      throw new Error(`ล็อกอิน DB ${who.email} ไม่ผ่าน: ${error?.message ?? "ไม่มีเซสชันคืนมา"}`);
+    }
+    return { sb, หมด: data.session.expires_at ?? 0 };
   })();
-  clients.set(who.email, p);
-  return p;
+  clients.set(คีย์, p);
+  return (await p).sb;
 }
 
 /** รอจนแถวโผล่ใน DB — การเขียนผ่าน UI เป็น async ต้องรอ ไม่ใช่เช็คทันที
