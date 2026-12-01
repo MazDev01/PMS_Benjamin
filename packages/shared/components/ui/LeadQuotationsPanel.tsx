@@ -424,9 +424,13 @@ export function LeadQuotationsPanel({ lead, customer, onToast, openCreateSignal,
 
   // กดส่ง = ส่งเลย (เดิมถาม "แนบแม่แบบไปด้วยไหม" — เอาแม่แบบออกทั้งระบบ 16 ต.ค. 69)
   // ส่ง/ส่งอีกครั้ง = เปลี่ยนแค่สถานะที่ฐาน ราคาเป็นของในฐาน (ใบ 0238 · ไม่ส่งทั้งแถวจากหน้าจอ)
+  //   สถานะใบเปลี่ยนหลังฐานตอบ (30 พ.ย. 69 · SalesContext.sendQuotation) → ระหว่างรอ ปุ่มส่งยังอยู่ · กันกดซ้ำด้วยตัวเดียวกับทำสำเนา
   async function sendQuote(q: QuotationMock) {
+    if (savingRef.current) return;
+    savingRef.current = true; setSaving(true);
     const resend = q.status !== "draft";
-    if (await sendQuotation(q.id)) onToast?.(`ส่งใบเสนอราคา ${q.id} ${resend ? "ให้ลูกค้าอีกครั้งแล้ว" : "ให้ลูกค้าแล้ว"}`);
+    try { if (await sendQuotation(q.id)) onToast?.(`ส่งใบเสนอราคา ${q.id} ${resend ? "ให้ลูกค้าอีกครั้งแล้ว" : "ให้ลูกค้าแล้ว"}`); }
+    finally { savingRef.current = false; setSaving(false); }
   }
 
   const lbl: React.CSSProperties = { display: "block", fontSize: "0.65rem", fontWeight: 700, color: "#6b7280", marginBottom: 4 };

@@ -833,12 +833,14 @@ export function SalesProvider({
   // เดิมส่ง = updateQuotation({ ...ใบบนจอ, status }) เขียน "ทั้งแถว" จากหน้าจอ → หน้าจอค้างรุ่นเก่า (ข่าวอัปเดตสดมาช้า) = ลูกค้าได้ยอดเก่า
   // ตอนนี้: ฐานเปลี่ยนแค่สถานะ + ประทับวันที่ส่ง (RPC quotation_send) แล้วคืนแถวจริง → เอาแทนของบนจอ
   //   งานที่ติ๊ก/บรรทัดกิจกรรม/ใบเดิมถูกแทนที่บนจอ ทำเหมือนทางเดิมทุกอย่าง แต่ใช้แถวที่ฐานคืนมา
+  // ⚠️ สถานะบนจอเปลี่ยนเป็น "ส่งแล้ว" หลังฐานตอบเท่านั้น (บอสสั่ง 30 พ.ย. 69 · งานแรกรอบหน้า)
+  //   เดิมเปลี่ยนก่อนฐานตอบ (optimistic) → แผงขั้นต่อไปขึ้น "ส่งใบให้ลูกค้าแล้ว" + ปุ่ม "บันทึกผลจากลูกค้า" ขณะกล่องยัง "กำลังส่ง…"
+  //   (รอบตรวจ deploy40 · คำขอส่งใช้ 376 ms) ผู้ใช้กดขั้นถัดไปได้ก่อนส่งเสร็จ · ข้อทดสอบ send-quote-confirm-wait.spec.ts
+  //   คาด = แถวที่จะเป็นหลังส่ง ใช้กับงานติ๊ก/บรรทัดกิจกรรมที่ต้องทำทันที (ไม่ขึ้นจอเป็นสถานะใบ)
   const sendQuotation = useCallback(async (id: string): Promise<boolean> => {
     const before = quotationsRef.current.find(q => q.id === id);
     if (!before) return false;
     const คาด: QuotationMock = { ...before, status: "sent_to_client", date: APP_NOW_ISO };
-    setQuotations(prev => prev.map(q => (q.id === id ? คาด : q)));   // optimistic เฉพาะสถานะ/วันที่
-    if (before.status === "draft") แทนที่ใบเดิมบนจอ(คาด);
     const ปล่อยลีด = before.status !== "sent_to_client" ? กั้นลีดระหว่างฐานขยับ(before) : () => {};
     bumpWrite();
     // ติ๊กงาน + บรรทัดไทม์ไลน์ ทำทันทีตอนกดเหมือนทางเดิม — ถ้ารอคำตอบก่อน ผู้ใช้กดส่งแล้วเปลี่ยนหน้าเร็ว ๆ คำขอบันทึกไทม์ไลน์ถูกตัดกลางทาง
@@ -848,9 +850,10 @@ export function SalesProvider({
     try {
       const ส่งแล้ว = await quotationsRepo.send(before.dealerCode ?? myDealerCode, id);
       setQuotations(prev => prev.map(q => (q.id === id ? ส่งแล้ว : q)));   // แถวจากฐาน = ราคาที่ลูกค้าได้จริง
+      if (before.status === "draft") แทนที่ใบเดิมบนจอ(ส่งแล้ว);
       return true;
     } catch (e) {
-      onFail("quotations", "ส่งใบเสนอราคา")(e);   // แจ้งผู้ใช้ + โหลดรายการจากฐานกลับมา (สถานะบนจอย้อนเอง)
+      onFail("quotations", "ส่งใบเสนอราคา")(e);   // แจ้งผู้ใช้ + โหลดรายการจากฐานกลับมา (สถานะบนจอไม่เคยเปลี่ยน · งานที่ติ๊กไว้กลับตามฐาน)
       return false;
     } finally { ปล่อยลีด(); ดึงลีดของดีลกลับ(before.dealId, "หลังส่งใบ"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
