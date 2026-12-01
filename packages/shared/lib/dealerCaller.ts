@@ -72,7 +72,7 @@ export async function ดีลเลอร์ที่เรียก(
 }
 
 /** ปิดอีเมลบางส่วนไว้บอกผู้ใช้ว่า "ส่งไปที่ไหน" โดยไม่เปิดอีเมลเต็มบนหน้าจอ
- *  sales@cmsteelbuild.co.th → sa•••@cmsteelbuild.co.th */
+ *  sales@cmsteelbuild.example → sa•••@cmsteelbuild.example */
 export function ปิดบางส่วนของอีเมล(email: string): string {
   const [ชื่อ, โดเมน] = String(email).split("@");
   if (!โดเมน) return email;

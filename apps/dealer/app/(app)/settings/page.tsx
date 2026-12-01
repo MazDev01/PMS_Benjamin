@@ -23,7 +23,7 @@ import { ข้อความช่องขีด } from "@pms/shared/lib/requ
 import { markupPctOf } from "@pms/shared/lib/boq";
 import { useRouter } from "next/navigation";
 import { DealerAccountSummary } from "@pms/shared/components/ui/DealerAccountCard";
-import { settings as settingsRepo, persons as personsRepo } from "@pms/shared/lib/data";
+import { settings as settingsRepo, persons as personsRepo, quotations as quotationsRepo } from "@pms/shared/lib/data";
 import { logRepoRead } from "@pms/shared/lib/repoLog";
 import { useOverlayClose } from "@pms/shared/lib/useOverlayClose";
 import { friendlyError } from "@pms/shared/lib/friendlyError";
@@ -207,7 +207,7 @@ function CompanyTab() {
           </div>
           <div>
             <label className="form-label">อีเมลบริษัท</label>
-            <input className="form-input" type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="info@example.co.th" />
+            <input className="form-input" type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="info@example.test" />
           </div>
           <div>
             <FieldLabel htmlFor="is-phone" required>โทรศัพท์บริษัท</FieldLabel>
@@ -340,13 +340,27 @@ function DocumentsTab() {
   }
 
   const pricingเดิม = dealerCfg.settings.pricing;
-  const save = useCallback(() => {
-    void dealerCfg.save({ document: doc, pricing: { ...pricingเดิม, defaultPct: pct } })
-      .catch(e => แจ้งพลาด("บันทึกตั้งค่าเอกสารไม่สำเร็จ: " + friendlyError(e)));
+  // % ภาษีต้องอยู่ 0–100 (รอบที่ 1 ข้อ 1 · 30 พ.ย. 69 บอส: "หน้าเว็บต้องเตือน ห้ามแก้ค่าเองเงียบ ๆ" · ฐานกันซ้ำ ใบ 0306)
+  //   เดิมช่องบีบ -5 → 0 เงียบ ๆ แล้วบันทึกได้ · ตอนนี้ค่าที่พิมพ์คงตามจริง ขึ้นข้อความใต้ช่อง และปุ่มบันทึกไม่บันทึก
+  const ภาษีผิด = (n: number, ชื่อ: string) => Number.isFinite(n) && n >= 0 && n <= 100 ? null : `${ชื่อ}ต้องอยู่ระหว่าง 0–100%`;
+  const vatผิด = ภาษีผิด(doc.vatPercent, "VAT ");
+  const whtผิด = ภาษีผิด(doc.whtPercent, "ภาษีหัก ณ ที่จ่าย ");
+  const save = useCallback(async (): Promise<void | false> => {
+    if (vatผิด || whtผิด) {
+      document.querySelector<HTMLInputElement>(vatผิด ? "#doc-vat" : "#doc-wht")?.focus();
+      return false;
+    }
+    try {
+      await dealerCfg.save({ document: doc, pricing: { ...pricingเดิม, defaultPct: pct } });
+    } catch (e) {
+      // ฐานปฏิเสธ = ยังไม่บันทึก — ไม่ขึ้น "บันทึกแล้ว" และคงค่าที่แก้ไว้ให้แก้ต่อ (เดิมยิงทิ้งแล้วตั้ง baseline ทันที)
+      แจ้งพลาด("บันทึกตั้งค่าเอกสารไม่สำเร็จ: " + friendlyError(e));
+      return false;
+    }
     setBaseline(JSON.stringify({ d: doc, p: pct }));
     // dep ต้องเป็น dealerCfg.save (useCallback ที่เสถียร) ไม่ใช่ dealerCfg ทั้งก้อน
     // เพราะ hook คืน object ใหม่ทุกเรนเดอร์ → save ใหม่ทุกเรนเดอร์ → useMemo/useReport ยิงซ้ำ = เรนเดอร์วนไม่จบ
-  }, [doc, pct, pricingเดิม, dealerCfg.save]);
+  }, [doc, pct, pricingเดิม, dealerCfg.save, vatผิด, whtผิด]);
   const dirty = baseline !== "" && JSON.stringify({ d: doc, p: pct }) !== baseline;
   const reset = useCallback(() => {
     if (!baseline) return;
@@ -358,7 +372,16 @@ function DocumentsTab() {
   // ตัวอย่างเลขที่ = คำนำหน้าล็อก + เลขรัน 4 หลัก — ต้องหน้าตาเหมือนใบที่ออกจริงเป๊ะ
   // เดิมโชว์ doc.quotePrefix + เลขรันเฉย ๆ → สาขาที่พิมพ์คำนำหน้าเองเห็นตัวอย่างไม่ตรงกับเลขที่ได้จริง
   const lockedPrefix = quoteNoPrefix(currentDealer.code);
-  const previewNo = `${lockedPrefix}${String(doc.runningNumber).padStart(4, "0")}`;
+  // เลขที่ถัดไป = เลขจริงจากตัวนับของสาขาที่ฐาน (ใบ 0307 · รอบที่ 1 ข้อ 10 · 30 พ.ย. 69) — ยังไม่ได้/อ่านไม่ได้ = "—"
+  //   เดิมเอา doc.runningNumber (ค่าตั้งต้น 1001/1101 ที่ระบบไม่เคยใช้ออกเลข) มาต่อ → ขึ้น Q-SKN-2026-1001 ทั้งที่ใบถัดไปจริงคือ 0002
+  const [previewNo, setPreviewNo] = useState<string | null>(null);
+  useEffect(() => {
+    let ยังอยู่ = true;
+    setPreviewNo(null);
+    quotationsRepo.nextNumberPreview(currentDealer.code)
+      .then(n => { if (ยังอยู่) setPreviewNo(n); }, () => { if (ยังอยู่) setPreviewNo(null); });
+    return () => { ยังอยู่ = false; };
+  }, [currentDealer.code]);
 
   return (
     <>
@@ -397,7 +420,7 @@ function DocumentsTab() {
                   <div>
                     <div className="form-label" style={ป้าย}>ตัวอย่างเลขที่ถัดไป</div>
                     <div className="form-input" data-testid="quote-next-no" style={{ fontFamily: "monospace", fontWeight: 800, color: "#003366", background: "#f0f4fa",
-                      borderColor: "#dce5f0", display: "flex", alignItems: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{previewNo}</div>
+                      borderColor: "#dce5f0", display: "flex", alignItems: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{previewNo ?? "—"}</div>
                   </div>
                 </div>
               </div>
@@ -408,14 +431,16 @@ function DocumentsTab() {
                   <div data-doc-rate="vat">
                     {/* เดิมล็อกไว้ให้สำนักงานใหญ่กำหนดทั้งเครือ · บอสสั่งเปิดให้ดีลเลอร์ตั้งเอง (7 ส.ค. 69) · ใบที่ออกไปแล้วไม่กระทบ (ทุกใบตรึง % VAT ไว้ตั้งแต่ตอนสร้าง) */}
                     <FieldLabel htmlFor="doc-vat" required style={ป้าย}>ภาษีมูลค่าเพิ่ม (VAT) %</FieldLabel>
-                    <NumberInput id="doc-vat" ariaLabel="ภาษีมูลค่าเพิ่ม (VAT) %" min={0} max={100} step="0.01" หน่วย="%"
+                    <NumberInput id="doc-vat" ariaLabel="ภาษีมูลค่าเพิ่ม (VAT) %" min={0} max={100} step="0.01" หน่วย="%" ไม่บีบค่า ผิด={!!vatผิด}
                       value={doc.vatPercent} onChange={n => set("vatPercent", n)} />
+                    <FieldError id="doc-vat-err">{vatผิด}</FieldError>
                   </div>
                   <div data-doc-rate="wht">
                     {/* ภาษีหัก ณ ที่จ่าย — ค่าตั้งต้นของสาขาเท่านั้น (บอสสั่ง 28 ส.ค. 69) · ตอนออกใบยังเปิด/ปิดและแก้อัตรารายใบได้ */}
                     <label className="form-label" htmlFor="doc-wht" style={ป้าย}>ภาษีหัก ณ ที่จ่าย %</label>
-                    <NumberInput id="doc-wht" ariaLabel="ภาษีหัก ณ ที่จ่าย %" min={0} max={100} step={0.5} หน่วย="%"
+                    <NumberInput id="doc-wht" ariaLabel="ภาษีหัก ณ ที่จ่าย %" min={0} max={100} step={0.5} หน่วย="%" ไม่บีบค่า ผิด={!!whtผิด}
                       value={doc.whtPercent} onChange={n => set("whtPercent", n)} />
+                    <FieldError id="doc-wht-err">{whtผิด}</FieldError>
                   </div>
                   <div data-doc-rate="markup">
                     {/* % บวกตั้งต้น — ตั้งต้น % ของทุกบรรทัดตอนทำใบให้ลูกค้าจากใบ HQ (แก้รายบรรทัดได้) · ไม่มีเพดาน ไม่มีขั้นต่ำ (ห้ามใส่ตัวตรวจเทียบต้นทุน) */}
@@ -672,7 +697,7 @@ function PersonsTab() {
                     <div style={{ gridColumn: "1/-1" }}>
                       <label className="form-label">อีเมล</label>
                       <input className="form-input" type="email" value={email} onChange={e => setEmail(e.target.value)}
-                        placeholder="name@dealer.co.th" onKeyDown={onEnter} />
+                        placeholder="name@dealer.example" onKeyDown={onEnter} />
                     </div>
                   </div>
                 </div>

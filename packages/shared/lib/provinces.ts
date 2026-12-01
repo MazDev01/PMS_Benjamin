@@ -78,7 +78,10 @@ export const regionOf = (province: string): Region | null => REGION_OF[(province
 export const provincesOfRegion = (region: string): string[] => {
   const r = (region ?? "").trim();
   if (r === ALL_REGIONS) return REGIONS.flatMap(x => PROVINCES_OF[x] ?? []);
-  return PROVINCES_OF[r] ?? [];
+  // ภาคที่สะกดต่าง ("ตะวันออกเฉียงเหนือ" · "ภาคใต้") = ภาคเดียวกัน (รอบที่ 1 ข้อ 3 · 30 พ.ย. 69)
+  //   เดิมเทียบตรงตัว → สาขาที่เก็บภาค "ตะวันออกเฉียงเหนือ" (SKN ฐาน dev) ได้รายการจังหวัดว่าง เพิ่มลูกค้าเป้าหมายไม่ได้
+  const ม = ภาคมาตรฐาน(r);
+  return ม ? [...PROVINCES_OF[ม]] : [];
 };
 
 /** จังหวัดมาตรฐาน 77 จังหวัด (ตรงกับ th_provinces ในฐาน) — ใช้ตรวจว่าชื่อจังหวัดเป็นชื่อมาตรฐาน */
@@ -87,8 +90,20 @@ const จังหวัดมาตรฐาน = provincesOfRegion(ALL_REGIONS
 export const เป็นจังหวัดมาตรฐาน = (p: string | null | undefined): boolean => จังหวัดมาตรฐาน.includes((p ?? "").trim());
 
 /** ตัวคำนวณล้วนของ useMyProvinces (useMyProvinces.ts) — แยกไว้ให้เทสย่อยเรียกได้ */
-export function จังหวัดให้เลือก(dealers: { code: string; region?: string | null; province?: string | null }[], code: string, current?: string): string[] {
+export function จังหวัดให้เลือก(dealers: { code: string; region?: string | null; province?: string | null }[], code: string, current?: string,
+  พื้นที่?: { province: string; dealerCode: string }[] | null): string[] {
   const mine = dealers.find(d => d.code === code);
+  // ── สาขาไม่มีภาค / ภาคอ่านไม่ออก (HQD ขายตรง · บอสตัดสิน 1 ธ.ค. 69 ทาง ข · รอบที่ 1 ข้อ 3) ─────────────────────────
+  //   ฐานจริง: HQD ภาคว่าง ไม่มีพื้นที่ (ใบ 0287) → เดิมรายการว่าง ฟอร์มเพิ่มลูกค้าเป้าหมายเลือกจังหวัดไม่ได้
+  //   ใหม่ = จังหวัดที่ฐานรับ (leads_territory_guard · ใบ 0225): พื้นที่ของตัวเอง + จังหวัดที่ยังไม่มีดีลเลอร์ดูแล
+  //   ยังไม่รู้พื้นที่ (ตารางพื้นที่ยังโหลดไม่เสร็จ = null) = ยังไม่มีตัวเลือก — ห้ามเดา (เดาผิด = ฐานปฏิเสธ lead_outside_territory)
+  if (mine && !provincesOfRegion(mine.region ?? "").length) {
+    if (!พื้นที่) return current ? [current] : [];
+    const ของคนอื่น = new Set(พื้นที่.filter(t => t.dealerCode !== code).map(t => t.province));
+    const ของฉัน = new Set(พื้นที่.filter(t => t.dealerCode === code).map(t => t.province));
+    const รับได้ = จังหวัดมาตรฐาน.filter(p => ของฉัน.has(p) || !ของคนอื่น.has(p));
+    return current && !รับได้.includes(current) ? [current, ...รับได้] : รับได้;
+  }
   const inRegion = provincesOfRegion(mine?.region ?? "");
   // ยังไม่รู้ภาคของสาขา (ทะเบียนดีลเลอร์ยังโหลดไม่เสร็จ) = ยังไม่มีตัวเลือก — ห้ามเดารายชื่อสำรอง (15 ต.ค. 69 · trace ข้อทดสอบที่ไม่นิ่ง)
   //   เดิมรายชื่อสำรองมี "กรุงเทพฯ"/"อื่นๆ" (ฐานปฏิเสธ · ใบ 0196) แล้วเปลี่ยนเป็น 77 จังหวัด ก็ยังเลือกจังหวัดของสาขาอื่นได้

@@ -85,19 +85,25 @@ export function SalesTrendChart({
         <div>
           {!รายเดือน && <div style={{ fontWeight: 800, fontSize: "1rem", color: "var(--text, #2D2D2D)" }}>{title}</div>}
           {/* ตัวเลขเด่น + trend (เหมือนการ์ดสถิติ) */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0 2px" }}>
-            <span style={{ fontSize: "1.5rem", fontWeight: 800, color: "#003366", lineHeight: 1 }}>฿{(total).toFixed(1)}M</span>
+          {/* ยอดรวมทั้งช่วง กับ % คนละเรื่อง — แยกบรรทัดและบอกชัดว่าแต่ละตัวคืออะไร (รอบที่ 1 ข้อ 11 · 30 พ.ย. 69)
+                เดิม "฿371.3M ▲ 1783% พ.ย. 69 เทียบ ธ.ค. 68" แถวเดียว = ยอด 12 เดือนคู่กับ % ของเดือนสุดท้ายเทียบเดือนแรก
+                สูตรเดิมทั้งคู่ (FLOW ไม่ได้กำหนดฐานเทียบ) · บรรทัด % ใส่ยอดของสองเดือนที่เทียบให้เห็นที่มา */}
+          <div style={{ display: "flex", alignItems: "baseline", gap: 8, margin: "4px 0 2px" }}>
+            <span data-trend-total style={{ fontSize: "1.5rem", fontWeight: 800, color: "#003366", lineHeight: 1 }}>฿{(total).toFixed(1)}M</span>
+            <span data-trend-total-label style={{ fontSize: "0.7rem", color: "#6b7280", fontWeight: 600 }}>
+              รวม {data.length} {เป็นรายวัน ? "วัน" : "เดือน"}
+            </span>
+          </div>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
             <span style={{ display: "inline-flex", alignItems: "center", gap: 2, fontSize: "0.72rem", fontWeight: 800,
               color: growth === null ? "#8a94a3" : growth >= 0 ? "#059669" : "#dc2626" }}
               title={growth === null ? "ช่วงตั้งต้นยังไม่มียอด จึงคิดเป็น % ไม่ได้" : undefined}>
               {/* ขีดเปล่า ๆ ผู้ใช้แยกไม่ออกว่า "ไม่มีข้อมูล" หรือ "จอเพี้ยน" — เขียนเป็นคำไปเลย (บอสสั่ง 26 ส.ค. 69) */}
               {growth === null ? "เทียบไม่ได้" : <>{growth >= 0 ? "▲" : "▼"} {Math.abs(growth)}%</>}
             </span>
-            {/* บอกบนจอว่า % เทียบอะไร (ผู้ตรวจ 23 พ.ย. 69): ข้างยอดรวมทั้งช่วง ผู้อ่านเข้าใจว่าทั้งช่วงโต 1349%
-                ทั้งที่คือจุดสุดท้ายเทียบจุดแรกของกราฟ — FLOW ไม่ได้กำหนดฐานเทียบ จึงคงสูตรเดิม แค่เขียนให้ชัด */}
             {growth !== null && (
               <span data-growth-basis style={{ fontSize: "0.7rem", color: "#6b7280", fontWeight: 600 }}>
-                {data[data.length - 1].month} เทียบ {data[0].month}
+                {data[data.length - 1].month} ฿{data[data.length - 1].value.toFixed(1)}M เทียบ {data[0].month} ฿{data[0].value.toFixed(1)}M
               </span>
             )}
           </div>

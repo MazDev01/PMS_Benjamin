@@ -45,6 +45,7 @@ import { useTableLayout, type Col } from "@pms/shared/components/ui/TableTools";
 import { PersonPicker } from "@pms/shared/components/ui/PersonPicker";
 import { useLeadTaskTemplate } from "@pms/shared/lib/useHQConfig";
 import { useCurrentDealer } from "@pms/shared/lib/useCurrentDealer";
+import { ข้อความเบอร์ผิด, ข้อความอีเมลผิด } from "@pms/shared/lib/contactFormat";
 import { provincesOfRegion, เป็นจังหวัดมาตรฐาน, ALL_REGIONS } from "@pms/shared/lib/provinces";
 import { useRepoValue } from "@pms/shared/lib/useRepoState";
 import { leads as leadsRepo, dealers as dealersRepo, persons as personsRepo, customers as customersRepo } from "@pms/shared/lib/data";
@@ -316,13 +317,14 @@ function CustomerOverviewEditor({ customer, code, onSave }:{
 
   return (
     <>
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0 28px", borderTop:"1px solid #eef1f5", paddingTop:12 }}>
+      {/* จอ ≤ 640 = คอลัมน์เดียว (globals.css .cust-info-grid · รอบที่ 1 ข้อ 5 — เดิม 2 คอลัมน์ที่ 390px ค่าถูกตัด) */}
+      <div className="cust-info-grid" style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"0 28px", borderTop:"1px solid #eef1f5", paddingTop:12 }}>
         <div style={{ display:"flex", flexDirection:"column" }}>
           <Row label="รหัสลูกค้า"><span style={{ fontSize:"0.8rem", fontWeight:700, color:"#9ca3af" }}>{code}</span></Row>
           <Row label={ช่อง.บริษัท} ป้าย={<FieldLabel htmlFor="cu-company" required className="" style={CU_KEY}>{ช่อง.บริษัท}</FieldLabel>} ผิด={บังคับ.ผิด.company}><input id="cu-company" aria-label={ช่อง.บริษัท} value={f.company} onChange={e=>set("company",e.target.value)} {...ผูกช่อง("company", inp)} /></Row>
           <Row label={ช่อง.ผู้ติดต่อ} ป้าย={<FieldLabel htmlFor="cu-name" required className="" style={CU_KEY}>{ช่อง.ผู้ติดต่อ}</FieldLabel>} ผิด={บังคับ.ผิด.name}><input id="cu-name" aria-label={ช่อง.ผู้ติดต่อ} value={f.name} onChange={e=>set("name",e.target.value)} {...ผูกช่อง("name", inp)} /></Row>
           <Row label={ช่อง.โทรศัพท์} ป้าย={<FieldLabel htmlFor="cu-phone" required className="" style={CU_KEY}>{ช่อง.โทรศัพท์}</FieldLabel>} ผิด={บังคับ.ผิด.phone}><input id="cu-phone" aria-label={ช่อง.โทรศัพท์} inputMode="tel" value={f.phone} onChange={e=>set("phone",formatPhone(e.target.value))} placeholder="0XX-XXX-XXXX" {...ผูกช่อง("phone", inp)} /></Row>
-          <Row label={ช่อง.อีเมล}><input aria-label={ช่อง.อีเมล} value={f.email} onChange={e=>set("email",e.target.value)} type="email" placeholder="email@company.com" style={inp} /></Row>
+          <Row label={ช่อง.อีเมล}><input aria-label={ช่อง.อีเมล} value={f.email} onChange={e=>set("email",e.target.value)} type="email" placeholder="email@company.example" style={inp} /></Row>
         </div>
         <div style={{ display:"flex", flexDirection:"column" }}>
           <Row label={ช่อง.ที่อยู่}>
@@ -813,6 +815,9 @@ export default function CustomersPage(){
     setDealErr("");
     const ช่องงาน = [{ key: "province", label: ช่อง.จังหวัด, value: dealForm.province }];
     if(!งานบังคับ.ตรวจ(ช่องงาน)){ setDealErr(สรุปช่องที่ขาด(ช่องงาน, ตรวจช่องบังคับ(ช่องงาน))); return; }
+    // งานใหม่คัดลอกเบอร์/อีเมลของลูกค้า — ฐานไม่รับรูปแบบผิด (ใบ 0308) → บอกก่อนว่าต้องแก้ที่ข้อมูลลูกค้า ไม่ปล่อยให้บันทึกแล้วตกเงียบ
+    const ติดต่อผิด = ข้อความเบอร์ผิด(c.phone) ?? ข้อความอีเมลผิด(c.email);
+    if(ติดต่อผิด){ setDealErr(`ข้อมูลติดต่อของลูกค้ารายนี้ไม่ถูกต้อง — ${ติดต่อผิด} · แก้ที่ข้อมูลลูกค้าก่อนสร้างงานขายใหม่`); return; }
     creatingDealRef.current = true;
     try {
       const nid = await newLeadNumId(); // num_id atomic ต่อสาขา (M7) — เลิก Math.max+1 ที่ชนได้

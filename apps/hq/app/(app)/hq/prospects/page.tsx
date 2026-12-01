@@ -76,12 +76,13 @@ import { fileToResizedDataURL } from "@pms/shared/lib/imageResize";
 import { fmtISOToThai } from "@pms/shared/lib/mock";
 import { ThaiDateInput } from "@pms/shared/components/ui/ThaiDateInput";
 import { FieldLabel, FieldError, useRequiredFields } from "@pms/shared/components/ui/FieldLabel";
-import { สรุปช่องที่ขาด, ตรวจช่องบังคับ, type ช่องบังคับ } from "@pms/shared/lib/requiredFields";
+import { สรุปช่องที่ขาด, ตรวจช่องบังคับ, ข้อความช่องขีด, type ช่องบังคับ } from "@pms/shared/lib/requiredFields";
+import { formatTaxId } from "@pms/shared/lib/format";
 import { friendlyError } from "@pms/shared/lib/friendlyError";
 import { logRepoRead } from "@pms/shared/lib/repoLog";
 import { useRecruitSettings } from "@pms/shared/lib/useHQConfig";
 import { ช่องทางติดต่อเริ่มต้น } from "@pms/shared/lib/recruitSettings";
-import { อีเมลเข้าระบบของสาขา } from "@pms/shared/lib/dealerLogin";
+import { อีเมลเข้าระบบของสาขา, ชื่อผู้ใช้ของบัญชี } from "@pms/shared/lib/dealerLogin";
 import { สร้างชื่อแสดง } from "@pms/shared/lib/dealerDisplayName";
 import { อีเมลซ้ำ } from "@pms/shared/lib/emailTaken";
 import { FilterSelect, type FilterOption } from "@pms/shared/components/filters/FilterSelect";
@@ -94,7 +95,9 @@ const HQ_CODE = "HQ";
 
 const ร่างว่าง = (): Partial<DealerProspect> => ({ name: "", status: "new", firstContact: APP_NOW_ISO });
 
-type ฟอร์มดีลเลอร์ = { code: string; name: string; region: string; province: string; email: string; password: string; existingCode: string };
+// address/taxId = ข้อมูลบริษัทของสาขา (หัวใบเสนอราคา) ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14 · บอสสั่ง 30 พ.ย. 69)
+//   เดิมดีลเลอร์รู้ตอนส่งใบแรก "ส่งหรือพิมพ์ใบให้ลูกค้าไม่ได้ — กรอกข้อมูลบริษัทให้ครบก่อน (ยังขาด: ที่อยู่ · เลขผู้เสียภาษี)" · กฎ print-needs-company คงเดิม
+type ฟอร์มดีลเลอร์ = { code: string; name: string; region: string; province: string; address: string; taxId: string; email: string; password: string; existingCode: string };
 type แท็บ = "overview" | "tasks" | "contact" | "proposals";
 // ขั้นหลังส่งใบแยก 3 ตัวเลือกตามสถานะย่อย (บอสสั่ง 5 พ.ย. 69 · ขั้นย่อยหลังส่งใบ)
 type ตัวกรองสถานะ = "all" | "talking" | "due" | "idle7" | "idle14" | "idle30" | Exclude<DealerProspectStatus, "considering"> | `sub:${ขั้นย่อยใบ["key"]}`;
@@ -185,7 +188,7 @@ export default function HQProspectsPage() {
 
   const [converting, setConverting] = useState<DealerProspect | null>(null);
   const [โหมดตั้ง, setโหมดตั้ง] = useState<"new" | "existing">("new");
-  const [ฟอร์ม, setฟอร์ม] = useState<ฟอร์มดีลเลอร์>({ code: "", name: "", region: "", province: "", email: "", password: "", existingCode: "" });
+  const [ฟอร์ม, setฟอร์ม] = useState<ฟอร์มดีลเลอร์>({ code: "", name: "", region: "", province: "", address: "", taxId: "", email: "", password: "", existingCode: "" });
   // ช่องบังคับของกล่องตั้งเป็นดีลเลอร์ (บอสสั่ง 4 พ.ย. 69 · ตัวกลาง) — ข้อความเดิมของแต่ละช่องอยู่ใต้ช่อง · แถบผิดพลาดสรุปชื่อช่องที่ขาด (ไม่ซ้ำข้อความใต้ช่อง)
   const บังคับแปลง = useRequiredFields();
   const ชุดแปลง = (f: ฟอร์มดีลเลอร์, โหมด: "new" | "existing"): ช่องบังคับ[] => โหมด === "existing"
@@ -195,6 +198,8 @@ export default function HQProspectsPage() {
         { key: "name", label: "ชื่อดีลเลอร์", value: f.name, ข้อความ: "ต้องระบุชื่อดีลเลอร์" },
         { key: "region", label: "ภาค", value: f.region, ข้อความ: "ต้องเลือกภาคก่อน — รายการจังหวัดขึ้นกับภาคที่เลือก" },
         { key: "province", label: "จังหวัดที่ตั้ง / ที่ดูแล", value: f.province, ข้อความ: "ต้องเลือกจังหวัดที่ดูแล 1 จังหวัดจากรายชื่อ" },
+        { key: "address", label: "ที่อยู่บริษัท", value: f.address, ข้อความ: "ต้องกรอกที่อยู่บริษัท (ขึ้นหัวใบเสนอราคา)" },
+        { key: "taxId", label: "เลขประจำตัวผู้เสียภาษี", value: f.taxId, ข้อความ: ข้อความช่องขีด("เลขประจำตัวผู้เสียภาษี") },
       ];
   /** ตรวจช่องบังคับของโหมดนั้น — ขาด = กรอบแดง + ข้อความใต้ช่อง + แถบผิดพลาดสรุปช่องที่ขาด · คืน false */
   const ครบช่องแปลง = (โหมด: "new" | "existing") => {
@@ -557,6 +562,7 @@ export default function HQProspectsPage() {
       code: "", name: p.name, region: ภาค,
       // ดีลเลอร์ 1 ราย ดูแล 1 จังหวัดพอดี (บอสสั่ง 29 ต.ค. 69) — "ทุกจังหวัด" ไม่ใช่จังหวัด ตั้งให้ไม่ได้
       province: จังหวัดใช้ได้ && จังหวัดเดิม !== ALL_PROVINCES ? จังหวัดเดิม : "",
+      address: "", taxId: "",
       email: p.email ?? "", password: "", existingCode: "",
     });
     setConvErr(""); บังคับแปลง.ล้างทั้งหมด();
@@ -623,7 +629,7 @@ export default function HQProspectsPage() {
     if (!ฟอร์ม.region) { setConvErr("ต้องเลือกภาคก่อน — รายการจังหวัดขึ้นกับภาคที่เลือก"); return; }
     if (!ฟอร์ม.province || !provincesOfRegion(ALL_REGIONS).includes(ฟอร์ม.province)) { setConvErr("ต้องเลือกจังหวัดที่ดูแล 1 จังหวัดจากรายชื่อ"); return; }
     const อีเมล = ฟอร์ม.email.trim();
-    if (อีเมล && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมล)) { setConvErr("รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th"); return; }
+    if (อีเมล && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมล)) { setConvErr("รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com"); return; }
     if (ฟอร์ม.password && ฟอร์ม.password.length < 8) { setConvErr("รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร"); return; }
 
     // โหมดเดโม (ไม่มีระบบยืนยันตัวตนจริง) — สร้างทะเบียนสาขาในเครื่องแล้วผูกรายนี้ ให้เล่นครบวงได้เหมือนของจริง
@@ -669,6 +675,7 @@ export default function HQProspectsPage() {
       //   เซิร์ฟเวอร์อ่านจากใบด้วยกติกาเดียวกันอีกชั้น — ค่าตรงนี้เป็นแค่ค่าสำรองของคำขอ
       revenueTarget: ใบหลักสำหรับตั้งดีลเลอร์(ใบของรายที่เปิด)?.annualTarget ?? 0,
       email: อีเมล || undefined, password: ฟอร์ม.password || undefined,
+      address: ฟอร์ม.address.trim(), taxId: ฟอร์ม.taxId.trim(),
       prospectId: converting.id, provinces: [ฟอร์ม.province],   // จังหวัดที่ดูแล = จังหวัดที่ตั้ง 1 จังหวัดพอดี (ฐานกัน ใบ 0259)
     });
     setConvBusy(false);
@@ -1332,11 +1339,31 @@ export default function HQProspectsPage() {
                       : !ฟอร์ม.province ? "ดีลเลอร์ดูแล 1 จังหวัด = จังหวัดที่ตั้งที่เลือก"
                       : `ดูแลจังหวัด ${ฟอร์ม.province}${(เจ้าของพื้นที่.get(ฟอร์ม.province) ?? []).length ? ` · มี ${(เจ้าของพื้นที่.get(ฟอร์ม.province) ?? []).join(", ")} ดูแลอยู่แล้ว (เลือกได้)` : ""}`}
                   </div>
+                  {/* ข้อมูลบริษัทของสาขา (หัวใบเสนอราคา) — ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14) · ลงตั้งค่าสาขา ดีลเลอร์แก้ทีหลังได้ */}
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <FieldLabel htmlFor="cv-address" required>ที่อยู่บริษัท</FieldLabel>
+                    <textarea id="cv-address" className="form-textarea" rows={2} value={ฟอร์ม.address} maxLength={500}
+                      onChange={e => แก้ช่องแปลง("address", e.target.value)} placeholder="ที่อยู่ที่จะขึ้นหัวใบเสนอราคา"
+                      {...บังคับแปลง.ผูก("address")} style={{ resize: "vertical", ...บังคับแปลง.ผูก("address").style }} />
+                    <FieldError>{บังคับแปลง.ผิด.address}</FieldError>
+                  </div>
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <FieldLabel htmlFor="cv-taxid" required>เลขประจำตัวผู้เสียภาษี</FieldLabel>
+                    <input id="cv-taxid" className="form-input" inputMode="numeric" value={ฟอร์ม.taxId}
+                      onChange={e => แก้ช่องแปลง("taxId", formatTaxId(e.target.value))} placeholder="X-XXXX-XXXXX-XX-X (ไม่มี ใส่ -)"
+                      {...บังคับแปลง.ผูก("taxId")} />
+                    <FieldError>{บังคับแปลง.ผิด.taxId}</FieldError>
+                  </div>
                   <div style={{ gridColumn: "1 / -1" }}>
                     <label className="form-label" htmlFor="cv-email">อีเมลเข้าระบบ</label>
                     <input id="cv-email" className="form-input" type="email" value={ฟอร์ม.email}
                       onChange={e => setฟอร์ม(f => ({ ...f, email: e.target.value.replace(/\s/g, "") }))}
                       placeholder={ฟอร์ม.code ? อีเมลเข้าระบบของสาขา(ฟอร์ม.code) : "เว้นว่าง = ระบบตั้งให้"} />
+                    <div data-testid="cv-email-hint" style={{ fontSize: "0.7rem", color: MUTED, marginTop: 4, lineHeight: 1.5 }}>
+                      {ฟอร์ม.email.trim() && ฟอร์ม.email.trim().toLowerCase() !== อีเมลเข้าระบบของสาขา(ฟอร์ม.code || "x")
+                        ? "ใช้อีเมลอื่น = ดีลเลอร์ต้องพิมพ์อีเมลนี้เต็ม ๆ ตอนเข้าระบบ (พิมพ์รหัสสาขาเข้าไม่ได้)"
+                        : "เว้นว่าง = ดีลเลอร์เข้าระบบด้วยรหัสสาขา"}
+                    </div>
                   </div>
                   <div style={{ gridColumn: "1 / -1" }}>
                     <label className="form-label" htmlFor="cv-password">รหัสผ่าน</label>
@@ -1396,7 +1423,9 @@ export default function HQProspectsPage() {
             style={{ background: "#fff", borderRadius: 16, width: 440, maxWidth: "100%", boxShadow: "0 24px 80px rgba(0,0,0,.3)", padding: 22 }}>
             <div style={{ fontWeight: 800, fontSize: "1rem", color: "#15803d", marginBottom: 4 }}>สร้างดีลเลอร์สำเร็จ</div>
             <div style={{ fontSize: "0.8rem", color: MUTED, marginBottom: 14 }}>{creds.code} · {creds.name} — คัดลอกบัญชีไปแจ้งดีลเลอร์</div>
-            {[["อีเมลเข้าระบบ", creds.email, "email"], ["รหัสผ่าน", creds.password, "password"]].map(([ป้ายช่อง, ค่า, ช่อง]) => (
+            {/* ชื่อผู้ใช้ = รหัสสาขา · ตั้งด้วยอีเมลอื่น = อีเมลนั้น (FLOW · รอบที่ 1 ข้อ 2 · 30 พ.ย. 69)
+                เดิมบอกแค่ "อีเมลเข้าระบบ" → HQ แจ้งรหัสสาขาไป ดีลเลอร์ที่ตั้งด้วยอีเมลอื่นพิมพ์รหัสสาขาแล้วเข้าไม่ได้ */}
+            {[["ชื่อผู้ใช้", ชื่อผู้ใช้ของบัญชี(creds.code, creds.email), "username"], ["รหัสผ่าน", creds.password, "password"]].map(([ป้ายช่อง, ค่า, ช่อง]) => (
               <div key={ช่อง} style={{ marginBottom: 10 }}>
                 <div className="form-label">{ป้ายช่อง}</div>
                 <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -1407,6 +1436,11 @@ export default function HQProspectsPage() {
                 </div>
               </div>
             ))}
+            <div data-testid="new-dealer-login-hint" style={{ fontSize: "0.74rem", color: "#374151", marginBottom: 8, lineHeight: 1.6 }}>
+              {ชื่อผู้ใช้ของบัญชี(creds.code, creds.email).includes("@")
+                ? <>บัญชีนี้ตั้งด้วยอีเมล {creds.email} — ดีลเลอร์ต้องพิมพ์อีเมลนี้เต็ม ๆ ในช่อง &quot;รหัสสาขา&quot; ที่หน้าเข้าระบบ (พิมพ์รหัสสาขา {creds.code} เข้าไม่ได้)</>
+                : <>ดีลเลอร์พิมพ์รหัสสาขา <b>{creds.code}</b> + รหัสผ่าน ที่หน้าเข้าระบบของดีลเลอร์</>}
+            </div>
             {!REAL_BACKEND && (
               <div role="note" style={{ background: "#fff8e6", border: "1px solid #fde68a", borderRadius: 8, padding: "8px 12px", fontSize: "0.76rem", color: "#92400e", fontWeight: 600, lineHeight: 1.6 }}>
                 โหมดข้อมูลตัวอย่าง — ใช้อีเมลนี้กับรหัสกลางของชุดตัวอย่างเข้าระบบฝั่งดีลเลอร์ได้ ไม่ใช่บัญชีจริง

@@ -219,7 +219,7 @@ export default function ProfilePage() {
             {isHQ ? (
               <div style={{ position: "relative" }}>
                 <Mail size={15} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: MUTED }} />
-                <input style={inp} type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="name@email.com" />
+                <input style={inp} type="email" value={form.email} onChange={e => set("email", e.target.value)} placeholder="name@email.example" />
               </div>
             ) : (
               <>

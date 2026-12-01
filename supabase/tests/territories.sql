@@ -137,7 +137,7 @@ begin
   perform flowtest.must_fail('update leads set province = ''ระยองง'' where dealer_code = ''RYG'' and id = ''#TT-9''',
     'lead_province_invalid', 'แก้จังหวัดเป็นชื่อที่สะกดผิด → ถูกปฏิเสธ');
   perform flowtest.as_root();
-  perform flowtest.must_fail('insert into leads (id, dealer_code, num_id, name, company, phone, province) values (''#TT-11'', ''RYG'', 980999998, ''x'', ''x'', ''081'', ''กรุงเทพฯ'')',
+  perform flowtest.must_fail('insert into leads (id, dealer_code, num_id, name, company, phone, province) values (''#TT-11'', ''RYG'', 980999998, ''x'', ''x'', ''000-000-7690'', ''กรุงเทพฯ'')',
     'lead_province_invalid', 'ฝั่งเซิร์ฟเวอร์ (นำเข้า) ก็ใส่จังหวัดนอกรายชื่อไม่ได้');
 end $$;
 

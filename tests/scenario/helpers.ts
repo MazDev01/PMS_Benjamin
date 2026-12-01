@@ -27,11 +27,13 @@ export async function getSession(who: Account): Promise<Session> {
   //    ฐานทดสอบในเครื่องตั้งอายุใบผ่านไว้ 10 นาที (supabase/config.toml · jwt_expiry) แต่ตัวรันหนึ่งตัวทำงานนานกว่านั้น
   //    เดิมจำใบแรกไว้ตลอด → ข้อทดสอบที่ใช้ใบนี้ยิงฐานข้อมูลตรง ๆ หลังนาทีที่ 10 ได้ "JWT expired"
   //    แล้วตกแบบสุ่มตามลำดับการรัน (ผ่านเมื่อรันซ้ำเพราะตัวรันใหม่เข้าระบบใหม่) — เข้าระบบใหม่เมื่อใบใกล้หมดอายุ
-  const cached = sessionCache.get(who.email);
+  //    + จำตามอีเมล + รหัสผ่าน (30 พ.ย. 69 · แบบเดียวกับ เข้าระบบด้วยคุกกี้ / db()) — บัญชีที่ลบแล้วสร้างใหม่อีเมลเดิมได้รหัสผ่านใหม่ = ล็อกอินใหม่
+  const คีย์ = `${who.email}\n${who.password}`;
+  const cached = sessionCache.get(คีย์);
   if (cached) {
     const s = await cached.catch(() => null);
     if (s && ยังใช้ได้(s)) return s;
-    sessionCache.delete(who.email);
+    sessionCache.delete(คีย์);
   }
   const p = (async () => {
     const sb = createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -39,7 +41,7 @@ export async function getSession(who: Account): Promise<Session> {
     if (error || !data.session) throw new Error(`[helpers] ล็อกอิน ${who.email} ไม่ผ่าน: ${error?.message}`);
     return data.session;
   })();
-  sessionCache.set(who.email, p);
+  sessionCache.set(คีย์, p);
   return p;
 }
 
@@ -65,9 +67,17 @@ const ROLE_ACCOUNT: Record<"hq" | "dealer", Account> = { hq: ADMIN, dealer: RYG 
 //   cookie หมดอายุ/ถูกปฏิเสธ = ล็อกอินใหม่ให้อัตโนมัติ (ตรวจจากการถูกเด้งไปหน้าเข้าสู่ระบบ)
 type คุกกี้ = Awaited<ReturnType<import("@playwright/test").BrowserContext["cookies"]>>;
 const คุกกี้ที่เก็บไว้ = new Map<string, คุกกี้>();
+// ⚠️ จำตาม origin + อีเมล + รหัสผ่าน (แบบ db() ใน funcHelpers.ts · c8ee54cf) — ห้ามคืนคุกกี้ของบัญชีที่ถูกลบ/สร้างใหม่แล้ว
+//    รอบตรวจ deploy41 (30 พ.ย. 69 · notify-settings ไม่นิ่ง · ยืนยันจากบันทึกล็อกอินของฐานทดสอบ): สาขาของข้อสุ่มรหัสได้ ZTIIY ซ้ำกับข้อก่อนหน้า
+//    ที่ worker เดียวกันใช้แล้วลบไป 3 นาทีก่อน (อีเมลเดียวมี user id 2 ตัว) · เดิมจำตาม origin + อีเมล → ได้คุกกี้ของบัญชีที่ลบแล้ว
+//    (ใบผ่านยังไม่ใกล้หมด จึงไม่ต่ออายุ) → หน้าแรกได้ 401 ที่ /api/v1/auth 2 ครั้งก่อน loginUI ล็อกอินใหม่ → ตัวเฝ้า error นับ 401 → ตก
+//    บัญชีสร้างใหม่ได้รหัสผ่านใหม่ทุกครั้ง (ownDealer.ts) = คีย์ใหม่ = ล็อกอินใหม่ · ต่ออายุไม่ได้ = ทิ้งคุกกี้แล้วล็อกอินใหม่ทันที (ไม่ส่งคุกกี้ที่ใช้ไม่ได้ให้เทสต์)
+// ข้อพิสูจน์: tests/scenario/cookie-login-cache.spec.ts
+const คีย์คุกกี้ = (origin: string, who: Account) => `${origin}|${who.email}\n${who.password}`;
+const เฉพาะใบผ่าน = (c: คุกกี้) => c.filter(x => x.name.startsWith("pms_at") || x.name.startsWith("pms_rt"));
 
 export async function เข้าระบบด้วยคุกกี้(page: Page, origin: string, who: Account): Promise<void> {
-  const key = `${origin}|${who.email}`;
+  const key = คีย์คุกกี้(origin, who);
   const เก่า = คุกกี้ที่เก็บไว้.get(key);
   if (เก่า?.length) {
     await page.context().addCookies(เก่า);
@@ -75,27 +85,26 @@ export async function เข้าระบบด้วยคุกกี้(pag
     //   รอบตรวจเต็มยาวกว่าอายุใบผ่าน · คุกกี้ที่ใช้ซ้ำหมดอายุกลางรอบ → หน้าแรกของข้อถัดไปได้ 401 ที่ /api/v1/auth
     //   ก่อนแอปต่ออายุเอง (ทางปกติ) แล้วตัวเฝ้า error นับ 401 นั้น · ต่ออายุตรงนี้ = หน้าเว็บไม่เจอใบผ่านหมดอายุเลย
     const at = เก่า.find(c => c.name.startsWith("pms_at"));
-    if (!at || (at.expires > 0 && at.expires * 1000 < Date.now() + 120_000)) {
-      const r = await page.context().request.post(`${origin}/api/v1/auth?op=refresh`);
-      if (r.ok()) {
-        const ใหม่ = await page.context().cookies();
-        คุกกี้ที่เก็บไว้.set(key, ใหม่.filter(c => c.name.startsWith("pms_at") || c.name.startsWith("pms_rt")));
-      }
-      // ต่ออายุไม่ได้ = ปล่อยให้ loginUI เห็นว่าถูกเด้งไปหน้าเข้าสู่ระบบแล้วล็อกอินใหม่ (ทางเดิม)
+    if (at && !(at.expires > 0 && at.expires * 1000 < Date.now() + 120_000)) return;
+    const r = await page.context().request.post(`${origin}/api/v1/auth?op=refresh`);
+    if (r.ok()) {
+      คุกกี้ที่เก็บไว้.set(key, เฉพาะใบผ่าน(await page.context().cookies()));
+      return;
     }
-    return;
+    // ต่ออายุไม่ได้ (บัญชีถูกลบ/ปิด · ใบต่ออายุหมด) = ทิ้งคุกกี้เดิม แล้วล็อกอินใหม่ด้านล่าง
+    คุกกี้ที่เก็บไว้.delete(key);
+    await page.context().clearCookies();
   }
   const res = await page.context().request.post(`${origin}/api/v1/auth?op=login`, {
     data: { email: who.email, password: who.password },
   });
   if (!res.ok()) throw new Error(`ล็อกอิน ${who.email} ผ่าน backend ไม่ผ่าน: ${res.status()} ${await res.text()}`);
-  const ทั้งหมด = await page.context().cookies();
-  คุกกี้ที่เก็บไว้.set(key, ทั้งหมด.filter(c => c.name.startsWith("pms_at") || c.name.startsWith("pms_rt")));
+  คุกกี้ที่เก็บไว้.set(key, เฉพาะใบผ่าน(await page.context().cookies()));
 }
 
 /** cookie ที่เก็บไว้ใช้ไม่ได้แล้ว (ถูกเด้งออก) — ทิ้งแล้วล็อกอินใหม่ */
 export async function ล็อกอินใหม่(page: Page, origin: string, who: Account): Promise<void> {
-  คุกกี้ที่เก็บไว้.delete(`${origin}|${who.email}`);
+  คุกกี้ที่เก็บไว้.delete(คีย์คุกกี้(origin, who));
   await page.context().clearCookies();
   await เข้าระบบด้วยคุกกี้(page, origin, who);
 }

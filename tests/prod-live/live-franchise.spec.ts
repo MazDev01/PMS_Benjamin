@@ -108,6 +108,8 @@ test("[live·แฟรนไชส์] ผู้สนใจ → ใบค่า
   const ตั้ง = page.getByRole("dialog", { name: "ตั้งเป็นดีลเลอร์" });
   await expect(ตั้ง.locator("#cv-province"), "จังหวัดของผู้สนใจถูกเลือกไว้ให้").toHaveValue(จังหวัด, { timeout: 15_000 });
   await ตั้ง.locator("#cv-code").fill(รหัส);
+  await ตั้ง.locator("#cv-address").fill("ZZTEST ที่อยู่บริษัททดสอบ");   // ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14)
+  await ตั้ง.locator("#cv-taxid").fill("-");
   await ตั้ง.locator("#cv-name").fill(ชื่อ);   // ชื่อสาขาต้องขึ้นต้นด้วยป้ายทดสอบ — ด่านกันพลาดของ cleanup.sql ตรวจชื่อนี้
   await ตั้ง.getByRole("button", { name: "สร้างดีลเลอร์" }).click();
   const ผล = page.getByRole("dialog", { name: "บัญชีเข้าระบบของดีลเลอร์ใหม่" });

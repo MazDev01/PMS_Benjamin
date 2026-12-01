@@ -453,6 +453,8 @@ test("ทดลอง · จอกว้าง · D1–D9 · H1–H12", async ({
     await แผงผู้สนใจ.getByRole("button", { name: "ตั้งเป็นดีลเลอร์" }).first().click();
     const ตั้ง = h.getByRole("dialog", { name: "ตั้งเป็นดีลเลอร์" });
     await ตั้ง.locator("#cv-code").fill(สาขาใหม่);
+    await ตั้ง.locator("#cv-address").fill("ZZTEST ที่อยู่บริษัททดสอบ");   // ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14)
+    await ตั้ง.locator("#cv-taxid").fill("-");
     const ตราด = ตั้ง.getByRole("group", { name: /จังหวัดที่ดูแล/ }).getByLabel("ดูแลจังหวัด ตราด");
     if (!(await ตราด.isChecked())) await ตราด.check();
     await ตั้ง.getByRole("button", { name: "สร้างดีลเลอร์" }).click();

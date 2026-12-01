@@ -287,12 +287,12 @@ export default function CalendarPage() {
             {view === "month" && (
               // แยก header (auto) ออกจากตารางวัน (gridAutoRows คงที่) → ปฏิทินไม่ยืด/หดตามจำนวนนัด
               <>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gap: 5, marginBottom: 5 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gap: 5, marginBottom: 5 }}>
                 {THAI_DAYS.map(d => (
                   <div key={d} style={{ textAlign: "center", fontSize: "0.65rem", fontWeight: 700, color: MUTED, padding: "2px 0" }}>{d}</div>
                 ))}
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)", gridAutoRows: 108, gap: 5 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(7,minmax(0,1fr))", gridAutoRows: 108, gap: 5 }}>
                 {cells.map((d, i) => {
                   if (d === null) return <div key={i} />;
                   const date = ymd(year, month, d);

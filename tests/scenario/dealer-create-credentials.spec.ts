@@ -1,6 +1,6 @@
 // ── สร้างดีลเลอร์: HQ กรอกอีเมล/รหัสผ่านเองได้ (บอสสั่ง 20 ส.ค. 69) ────────────────
 //
-// ทำไมต้องกรอกเอง: สาขาจริงใช้อีเมลธุรกิจของตัวเอง (CNX = sales@cmsteelbuild.co.th)
+// ทำไมต้องกรอกเอง: สาขาจริงใช้อีเมลธุรกิจของตัวเอง (CNX = sales@cmsteelbuild.example)
 //   อีเมลที่ระบบประกอบจากรหัสสาขา (`ztc@dealer.benjaminpebsteel.com`) ไม่มีอยู่จริง
 //   → สาขารับอีเมลยืนยัน/ลืมรหัสผ่านไม่ได้เลย
 //
@@ -17,11 +17,11 @@ test.setTimeout(240_000);
 
 const CODE = "ZTC";
 const CODE3 = "ZTF";
-const EMAIL3 = "zztest-dealer-ui@example.co.th";
+const EMAIL3 = "zztest-dealer-ui@example.test";
 const CODE2 = "ZTE";
-const EMAIL2 = "zztest-dealer-edit@example.co.th";
-const EMAIL2_NEW = "zztest-dealer-edit2@example.co.th";
-const EMAIL = "zztest-dealer-login@example.co.th";
+const EMAIL2 = "zztest-dealer-edit@example.test";
+const EMAIL2_NEW = "zztest-dealer-edit2@example.test";
+const EMAIL = "zztest-dealer-login@example.test";
 const PASSWORD = "ZZtest-Pass-2569";
 const admin = createClient(ADMIN_SUPABASE_URL, ADMIN_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 

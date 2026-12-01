@@ -50,7 +50,7 @@ describe("ลิงก์กิจกรรม", () => {
   });
   it("ตั้งค่า/ผู้ใช้ HQ → หน้าตั้งค่า · อ่านไม่ออก → บันทึกการใช้งาน", () => {
     expect(ไป("บันทึกการตั้งค่า", "การแจ้งเตือน")).toBe("/hq/settings");
-    expect(ไป("เพิ่มผู้ใช้ HQ", "a@b.co")).toBe("/hq/settings");
+    expect(ไป("เพิ่มผู้ใช้ HQ", "a@b.example")).toBe("/hq/settings");
     expect(ไป("เข้าสู่ระบบ", "Benjamin HQ")).toBe("/hq/audit");
   });
 });

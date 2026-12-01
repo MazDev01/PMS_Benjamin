@@ -60,7 +60,7 @@ for (let i = 0; i < จำนวน; i += ก้อน) {
       id: "#L-" + (ID_BASE + n), dealer_code: d, num_id: ID_BASE + n,
       name: TAG + "-ลูกค้าเป้าหมาย-" + n, company: TAG + "-ลูกค้าเป้าหมาย-" + n,
       contact: "คุณทดสอบ " + n, phone: "08" + String(10000000 + n).slice(-8),
-      email: "vol" + n + "@example.co.th", province: จังหวัด[n % จังหวัด.length],
+      email: "vol" + n + "@example.test", province: จังหวัด[n % จังหวัด.length],
       product: สินค้า[n % สินค้า.length], category: สินค้า[n % สินค้า.length],
       status: สถานะ[n % สถานะ.length], value: String(300000 + (n % 50) * 25000),
       area: String(100 + (n % 40) * 25), assigned: "พนักงาน " + (n % 12),
@@ -87,7 +87,7 @@ for (let i = 0; i < จำนวนใบ; i += ก้อน) {
     const d = สาขา[n % สาขา.length];
     rows.push({
       id: idลูกค้า(n), dealer_code: d, name: TAG + "-ลูกค้า-" + n, company: TAG + "-ลูกค้า-" + n,
-      email: "volc" + n + "@example.co.th", phone: "09" + String(10000000 + n).slice(-8),
+      email: "volc" + n + "@example.test", phone: "09" + String(10000000 + n).slice(-8),
       province: จังหวัด[n % จังหวัด.length], category: สินค้า[n % สินค้า.length], status: "active",
       join_date: วันที่(n), owner: "พนักงาน " + (n % 12), initials: "ZZ", color: "#003366",
       total_value: 300000 + (n % 50) * 25000,

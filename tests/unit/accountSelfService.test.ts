@@ -43,9 +43,9 @@ describe("บัญชีดีลเลอร์แก้เอง", () => {
     expect(ครั้งที่1.applied).toBe(true);
     expect(localDealerPassword(CODE)).toBe("passone123");
 
-    const ครั้งที่2 = await accountLocal.change({ dealerCode: CODE, currentPassword: "passone123", email: "a@b.co" });
+    const ครั้งที่2 = await accountLocal.change({ dealerCode: CODE, currentPassword: "passone123", email: "a@b.example" });
     expect(ครั้งที่2.applied).toBe(true);
-    expect(localDealerEmail(CODE, "เดิม@x.co")).toBe("a@b.co");
+    expect(localDealerEmail(CODE, "เดิม@x.example")).toBe("a@b.example");
 
     const ครั้งที่3 = await accountLocal.change({ dealerCode: CODE, currentPassword: "passone123", password: "passthree123" });
     expect(ครั้งที่3.applied, "ครั้งที่ 3 ต้องยังไม่มีผล").toBe(false);

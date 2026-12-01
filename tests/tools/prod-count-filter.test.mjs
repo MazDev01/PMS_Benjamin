@@ -20,7 +20,7 @@ const ผล = (ถูก, ชื่อ, เพิ่ม = "") => { if (!ถู�
 const f = await import(pathToFileURL(path.join(ราก, "scripts/lib/prodRealData.mjs")).href);
 ผล(f.เป็นรหัสสาขาทดสอบ("ZZT") && f.เป็นรหัสสาขาทดสอบ("ZTABC") && f.เป็นรหัสสาขาทดสอบ("ZZWWW"), "ก1 สาขา ZZT · ZTABC · ZZWWW = สาขาทดสอบ");
 ผล(!f.เป็นรหัสสาขาทดสอบ("RYG") && !f.เป็นรหัสสาขาทดสอบ("CNX") && !f.เป็นรหัสสาขาทดสอบ("HQ") && !f.เป็นรหัสสาขาทดสอบ(""), "ก2 สาขาจริง (RYG CNX HQ) และค่าว่าง ไม่ใช่สาขาทดสอบ");
-ผล(f.เป็นอีเมลทดสอบ("live-hq-123@example.test") && f.เป็นอีเมลทดสอบ("a@example.test") && f.เป็นอีเมลทดสอบ("live-dealer-9@x.com"), "ก3 อีเมล @example.test และบัญชีชั่วคราว live-… = ทดสอบ");
+ผล(f.เป็นอีเมลทดสอบ("live-hq-123@example.test") && f.เป็นอีเมลทดสอบ("a@example.test") && f.เป็นอีเมลทดสอบ("live-dealer-9@x.example"), "ก3 อีเมล @example.test และบัญชีชั่วคราว live-… = ทดสอบ");
 ผล(!f.เป็นอีเมลทดสอบ("ryg@dealer.benjaminpebsteel.com") && !f.เป็นอีเมลทดสอบ(null), "ก4 อีเมลจริงและค่าว่าง ไม่ใช่ทดสอบ");
 const แถว = [
   { dealer_code: "RYG", customer: "บจ. จริง", status: "won" },

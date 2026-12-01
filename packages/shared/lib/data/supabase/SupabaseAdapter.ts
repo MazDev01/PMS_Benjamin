@@ -1359,6 +1359,11 @@ export const SupabaseAdapter: DataAdapter = {
       return (data as Row[]).map(rowToQuote);
     },
     // ออกเลข + insert รวด (atomic) — RPC ที่ DB (0034) · insert ล้ม = ตัวนับ rollback ไม่เดิน (H8)
+    nextNumberPreview: async () => {
+      const { data, error } = await sb().rpc("quote_next_no_preview");
+      if (error) throw new DbError(error.message, (error as { code?: string }).code);
+      return (data as string | null) ?? null;
+    },
     createNumbered: async (dealer, prefix, row) => {
       const payload = quoteToRow(row as unknown as QuotationMock);
       delete payload.id; delete payload.created_at; delete payload.dealer_code; // DB เป็นคนออกให้

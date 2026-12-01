@@ -16,7 +16,7 @@ describe("แถวส่งออก", () => {
         { id: "5", role: "DEALER_ADMIN", dealer_code: "MNO" }, { id: "9", role: "SUPER_ADMIN", dealer_code: "" },
       ],
       users: [
-        { id: "1", email: `abc@${โดเมน}` }, { id: "2", email: "owner@gmail.com" }, { id: "3", email: `ghi@${โดเมน}` },
+        { id: "1", email: `abc@${โดเมน}` }, { id: "2", email: "owner@other.example" }, { id: "3", email: `ghi@${โดเมน}` },
         { id: "4", email: `jkl@${โดเมน}` }, { id: "5", email: `mno@${โดเมน}` }, { id: "9", email: "boss@benjaminpebsteel.com" },
       ],
       secrets: [

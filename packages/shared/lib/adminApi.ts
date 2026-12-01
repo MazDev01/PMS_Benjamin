@@ -46,6 +46,8 @@ export type CreateDealerInput = {
   code: string; name: string; province: string; region: string; revenueTarget: number;
   /** อีเมล/รหัสผ่านที่ HQ กรอกเอง — เว้นว่าง = ให้เซิร์ฟเวอร์ตั้งให้ (บอสสั่ง 20 ส.ค. 69) */
   email?: string; password?: string;
+  /** ข้อมูลบริษัทของสาขา (หัวใบเสนอราคา) ตั้งแต่ตอนตั้ง — รอบที่ 1 ข้อ 14 · เซิร์ฟเวอร์ลง dealer_settings.issuer ให้ */
+  address?: string; taxId?: string;
   /** บังคับ — ดีลเลอร์ต้องมาจากลูกค้าเป้าหมายที่สำเร็จแล้ว (บอสสั่ง 14 ก.ย. 69)
    *  เซิร์ฟเวอร์ผูกรายนั้นเป็น "เป็นดีลเลอร์แล้ว" ให้ในคำขอเดียวกัน */
   prospectId: number;

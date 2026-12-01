@@ -1,5 +1,5 @@
 {
- "migration": "0302",
+ "migration": "0308",
  "functions": [
   {
    "f": "_audit_baht(n numeric)",
@@ -499,6 +499,13 @@
    "definer": false
   },
   {
+   "f": "_quote_max_used(p_dealer text, p_year integer)",
+   "anon": false,
+   "authenticated": false,
+   "service_role": false,
+   "definer": true
+  },
+  {
    "f": "_quote_rejected_notify()",
    "anon": false,
    "authenticated": false,
@@ -534,6 +541,13 @@
    "definer": true
   },
   {
+   "f": "_quote_take_no(p_dealer text)",
+   "anon": false,
+   "authenticated": false,
+   "service_role": false,
+   "definer": true
+  },
+  {
    "f": "_quote_valid_until(q quotations)",
    "anon": false,
    "authenticated": false,
@@ -546,6 +560,13 @@
    "authenticated": false,
    "service_role": false,
    "definer": true
+  },
+  {
+   "f": "_quote_year(p_at timestamp with time zone)",
+   "anon": false,
+   "authenticated": false,
+   "service_role": false,
+   "definer": false
   },
   {
    "f": "_recruit_fill_defaults()",
@@ -968,6 +989,13 @@
    "definer": true
   },
   {
+   "f": "dealer_settings_tax_range()",
+   "anon": false,
+   "authenticated": false,
+   "service_role": false,
+   "definer": true
+  },
+  {
    "f": "dealer_territories_keep_one()",
    "anon": false,
    "authenticated": false,
@@ -1325,7 +1353,7 @@
    "definer": true
   },
   {
-   "f": "hq_quote_save(p_request_id bigint, p_lines jsonb, p_valid_until date, p_note text)",
+   "f": "hq_quote_save(p_request_id bigint, p_lines jsonb, p_valid_until date, p_note text, p_check_base boolean, p_base_updated_at timestamp with time zone)",
    "anon": false,
    "authenticated": true,
    "service_role": false,
@@ -1487,6 +1515,13 @@
   },
   {
    "f": "leads_close_open_request()",
+   "anon": false,
+   "authenticated": false,
+   "service_role": false,
+   "definer": true
+  },
+  {
+   "f": "leads_contact_format()",
    "anon": false,
    "authenticated": false,
    "service_role": false,
@@ -2098,6 +2133,13 @@
    "f": "quote_files_object_removed()",
    "anon": false,
    "authenticated": false,
+   "service_role": false,
+   "definer": true
+  },
+  {
+   "f": "quote_next_no_preview()",
+   "anon": false,
+   "authenticated": true,
    "service_role": false,
    "definer": true
   },

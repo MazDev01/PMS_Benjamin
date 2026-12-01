@@ -9,7 +9,8 @@ import { useKpiCards } from "@pms/shared/lib/useKpiCards";
 import { ค่า, นับ, เดือนนี้, วันนี้ISO, ชุดที่กรอง } from "@pms/shared/lib/kpiCards";
 import type { AuditEntry } from "@pms/shared/lib/data/types";
 import { useAuditEntries, AUDIT_READ_CAP } from "@pms/shared/lib/useAudit";
-import { hqAuditModule, HQ_AUDIT_MODULE_LABEL, hqAuditActionLabel } from "@pms/shared/lib/mock";
+import { hqAuditModule, HQ_AUDIT_MODULE_LABEL } from "@pms/shared/lib/mock";
+import { ชื่อการกระทำบนจอ } from "@pms/shared/lib/auditActionText";   // แปลรหัสสถานะในชื่อการกระทำ (รอบที่ 1 ข้อ 8)
 import { APP_NOW, parseDate } from "@pms/shared/context/FilterContext";
 import { ExportMenu } from "@pms/shared/components/ui/ExportMenu";
 import { TopbarActions } from "@pms/shared/components/layout/TopbarActions";
@@ -59,7 +60,7 @@ export default function HQAuditPage() {
     if (userFilter !== "all" && e.user !== userFilter) return false;
     if (moduleFilter !== "all" && hqAuditModule(e.action) !== moduleFilter) return false;
     const s = q.trim().toLowerCase();
-    return !s || `${e.user} ${e.action} ${hqAuditActionLabel(e.action)} ${e.target}`.toLowerCase().includes(s);   // ค้นได้ทั้งชื่อในฐานและชื่อที่แสดง
+    return !s || `${e.user} ${e.action} ${ชื่อการกระทำบนจอ(e.action)} ${e.target}`.toLowerCase().includes(s);   // ค้นได้ทั้งชื่อในฐานและชื่อที่แสดง
   }, [userFilter, moduleFilter, q]);
 
   // ── การ์ด KPI 4 ใบ (บอสสั่ง 22 ต.ค. 69 · ใบ 0246) — ตัวเลขคิดที่ฐาน (kpi_cards hq.audit) · ไม่นับแถวทดสอบ (นิยามเดียวกับตัวล้าง 0241)
@@ -94,7 +95,7 @@ export default function HQAuditPage() {
             e.user,
             ROLE_LABEL[e.role]?.label ?? e.role ?? "",
             MODULE_LABEL[hqAuditModule(e.action)] ?? hqAuditModule(e.action),
-            hqAuditActionLabel(e.action), e.target, e.at,
+            ชื่อการกระทำบนจอ(e.action), e.target, e.at,
           ])}
         />
         {/* ⛔ ปุ่ม "ล้างบันทึก" ยกเลิกแล้ว (บอสสั่ง 26 ต.ค. 69 แทนคำสั่ง 14 ส.ค. 69) — บันทึกแก้/ลบไม่ได้ทุกบทบาท กันที่ฐาน (ใบ 0241)
@@ -171,7 +172,7 @@ export default function HQAuditPage() {
                     <td style={{ fontSize: "0.76rem", color: "#6b7280", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {MODULE_LABEL[hqAuditModule(e.action)] ?? "—"}
                     </td>
-                    <td><span className="badge" style={{ background: "#eef2f7", color: PRIMARY }}>{hqAuditActionLabel(e.action)}</span></td>
+                    <td><span className="badge" style={{ background: "#eef2f7", color: PRIMARY }}>{ชื่อการกระทำบนจอ(e.action)}</span></td>
                     <td style={{ fontSize: "0.8rem", color: "#2D2D2D" }} data-audit-target>{แทนรหัส(e.target)}</td>
                     <td style={{ fontSize: "0.72rem", color: "#9ca3af", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{e.at}</td>
                   </tr>

@@ -58,7 +58,7 @@ function sessionFromToken(accessToken: string, email: string): MockSession | nul
 }
 
 // JWT พก dealer_code/role มาให้ แต่ไม่มี "ชื่อ" — ต้องอ่านจากตารางเอง
-// ไม่งั้นหน้าจอโชว์ "cnx@dealer.com" แทนชื่อคน และ "CNX" แทน "บจ. เชียงใหม่สตีลบิลด์"
+// ไม่งั้นหน้าจอโชว์ "cnx@dealer.example" แทนชื่อคน และ "CNX" แทน "บจ. เชียงใหม่สตีลบิลด์"
 // อ่านไม่ได้ (เน็ต/RLS) → คงค่าเดิมไว้ ดีกว่าล็อกอินไม่ผ่านเพราะเรื่องชื่อ
 async function withNames(base: MockSession, userId: string): Promise<MockSession> {
   const sb = getSupabase();
@@ -248,7 +248,7 @@ export type ResetResult = { ok: true } | { ok: false; error: string };
 /** ส่งลิงก์ตั้งรหัสผ่านใหม่ไปที่อีเมล · redirect กลับมาหน้า /reset-password ของแอปเดียวกัน */
 export async function sbSendPasswordReset(email: string): Promise<ResetResult> {
   const e = email.trim().toLowerCase();
-  if (!/^\S+@\S+\.\S+$/.test(e)) return { ok: false, error: "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th" };
+  if (!/^\S+@\S+\.\S+$/.test(e)) return { ok: false, error: "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com" };
   try {
     const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/reset-password` : undefined;
     const { error } = await getSupabase().auth.resetPasswordForEmail(e, { redirectTo });

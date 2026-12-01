@@ -177,10 +177,12 @@ export default function DealerDashboard() {
       const d = leadEntryDate(l); if (!d) return;
       const k = monthKey(d.getFullYear(), d.getMonth());
       lC.set(k, (lC.get(k) ?? 0) + 1);
-      if (QUOTED_UP.includes(l.status)) qC.set(k, (qC.get(k) ?? 0) + 1);
+      // ออกใบแล้ว = ส่งแล้วขึ้นไป (QUOTED_UP) หรือมีใบเสนอราคาของงานนี้แล้ว (รวมใบร่างที่ยังไม่ส่ง = ขั้น 4 "ยังไม่ส่ง" · รวมรายที่ส่งใบแล้วปิดไม่สำเร็จ)
+      //   รอบที่ 1 ข้อ 7 (30 พ.ย. 69): เดิมนับแค่ QUOTED_UP → รายที่ทำใบแล้วยังไม่ส่งหายจากแท่ง (กราฟ "ออกใบ 1 ราย" · การ์ด "เสนอ 2 ใบ")
+      if (QUOTED_UP.includes(l.status) || quotations.some(q => q.status !== "superseded" && quoteBelongsToLead(q, l))) qC.set(k, (qC.get(k) ?? 0) + 1);
     });
     return เดือนของกราฟ.map(b => ({ label: ป้ายเดือนปี(b.year, Number(b.key.slice(5)) - 1), actual: lC.get(b.key) ?? 0, plan: qC.get(b.key) ?? 0 }));
-  }, [leadsIn, เดือนของกราฟ]);
+  }, [leadsIn, เดือนของกราฟ, quotations]);
 
   // สัดส่วนดีลตามขั้น — ชื่อขั้นจากตัวกลาง leadStage.ts (บอสสั่ง 27 ต.ค. 69 · เดิมแยกตามชื่อสถานะภายใน)
   const dealStatus = useMemo(() => {

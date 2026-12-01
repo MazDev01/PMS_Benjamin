@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRole } from "@pms/shared/context/RoleContext";
 import { REAL_BACKEND } from "@pms/shared/lib/data/config";
 import { DEMO_PASSWORD, DEMO_LOGINS } from "@pms/shared/lib/auth";
-import { ชื่อผู้ใช้เป็นอีเมล } from "@pms/shared/lib/dealerLogin";
+import { ชื่อผู้ใช้เป็นอีเมล, ข้อความเข้าระบบดีลเลอร์ } from "@pms/shared/lib/dealerLogin";
 import { FieldLabel, FieldError, useRequiredFields, กรอบผิด } from "@pms/shared/components/ui/FieldLabel";
 
 // ── ทางเข้าเดโมของอีกฝั่ง (ตั้งที่ Vercel ของโปรเจกต์เดโมเท่านั้น) ──
@@ -94,7 +94,7 @@ export default function LoginCard({ variant = "dealer" }: { variant?: "dealer" |
     // ดีลเลอร์พิมพ์รหัสสาขา → เติมโดเมนให้ (บอสสั่ง 19 ต.ค. 69 · lib/dealerLogin.ts) · HQ พิมพ์อีเมลเต็มเหมือนเดิม
     const r = await signIn(isHQ ? email.trim() : ชื่อผู้ใช้เป็นอีเมล(email), password.trim());
     if (r.ok) enter(r.session.scopeAll);
-    else { setError(r.error); setLoading(false); }
+    else { setError(isHQ ? r.error : ข้อความเข้าระบบดีลเลอร์(r.error)); setLoading(false); }   // ช่องดีลเลอร์ = "รหัสสาขา" (รอบที่ 1 ข้อ 13)
   }
 
   // ── เข้าระบบทันที (เฉพาะโหมดเดโม) ─────────────────────────────────────────────

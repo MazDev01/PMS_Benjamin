@@ -12,12 +12,16 @@
 import { useMemo } from "react";
 import { useCurrentDealer } from "./useCurrentDealer";
 import { useRepoValue } from "./useRepoState";
-import { dealers as dealersRepo } from "./data";
+import { dealers as dealersRepo, territories as territoriesRepo } from "./data";
+import { logRepoRead } from "./repoLog";
 import { จังหวัดให้เลือก } from "./provinces";
 import type { DealerRow } from "./mock";
 
 export function useMyProvinces(current?: string): string[] {
   const me = useCurrentDealer();
   const dealers = useRepoValue<DealerRow[]>(() => dealersRepo.list(), []);
-  return useMemo(() => จังหวัดให้เลือก(dealers, me.code, current), [dealers, me.code, current]);
+  // ตารางพื้นที่ (จังหวัด → ดีลเลอร์ · ทุกบัญชีอ่านได้) — ใช้เมื่อสาขาไม่มีภาค (HQD) · null = ยังโหลดไม่เสร็จ/อ่านไม่ได้
+  const พื้นที่ = useRepoValue<{ province: string; dealerCode: string }[] | null>(
+    () => territoriesRepo.owners().catch(e => { logRepoRead("territories.owners", e); return null; }), null);
+  return useMemo(() => จังหวัดให้เลือก(dealers, me.code, current, พื้นที่), [dealers, me.code, current, พื้นที่]);
 }

@@ -19,10 +19,10 @@ describe("ตรวจโดเมนบัญชีดีลเลอร์ (pr
   });
   it("บัญชีดีลเลอร์โดเมนเดิม/โดเมนอื่น = ผิด และบอกโดเมนที่เจอ (ไม่บอกอีเมล)", () => {
     const ผล = ตรวจโดเมนบัญชีดีลเลอร์(
-      [{ id: "1", email: `abc@${เดิม}` }, { id: "2", email: "x@gmail.com" }, { id: "3", email: `def@${ใหม่}` }, { id: "4", email: "live-dealer-1@example.test" }],
+      [{ id: "1", email: `abc@${เดิม}` }, { id: "2", email: "x@other.example" }, { id: "3", email: `def@${ใหม่}` }, { id: "4", email: "live-dealer-1@example.test" }],
       [ป("1", "DEALER_ADMIN", "ABC"), ป("2", "DEALER_SALES", "XYZ"), ป("3", "DEALER_ADMIN", "DEF"), ป("4", "DEALER_ADMIN", "ABC")]);
     expect(ผล.ผิดโดเมน).toBe(3);   // บัญชี live-* ที่ไม่ใช่สาขา ZZT ต้องนับ
-    expect(ผล.โดเมนที่เจอ).toEqual({ [เดิม]: 1, "gmail.com": 1, "example.test": 1 });
+    expect(ผล.โดเมนที่เจอ).toEqual({ [เดิม]: 1, "other.example": 1, "example.test": 1 });
   });
 });
 
@@ -37,7 +37,7 @@ describe("วางแผนย้ายโดเมน (scripts/migrate-dealer-
   it("ย้ายเฉพาะดีลเลอร์โดเมนเดิม → รหัสสาขาตัวเล็ก@โดเมนใหม่ · ไม่แตะ HQ/อีเมลของตัวเอง · กันชื่อซ้ำ", () => {
     const { ย้าย, สรุป } = วางแผนย้ายโดเมน({
       users: [
-        { id: "1", email: `ABC@${เดิม}` }, { id: "2", email: `hq@${เดิม}` }, { id: "3", email: "owner@gmail.com" },
+        { id: "1", email: `ABC@${เดิม}` }, { id: "2", email: `hq@${เดิม}` }, { id: "3", email: "owner@other.example" },
         { id: "4", email: `old@${เดิม}` }, { id: "5", email: `def@${ใหม่}` }, { id: "6", email: `x@${เดิม}` },
       ],
       profiles: [ป("1", "DEALER_ADMIN", "ABC"), ป("2", "HQ_STAFF"), ป("3", "DEALER_ADMIN", "GHI"), ป("4", "DEALER_ADMIN", "DEF"), ป("5", "DEALER_ADMIN", "DEF"), ป("6", "DEALER_SALES")],
@@ -52,11 +52,11 @@ describe("ชื่อผู้ใช้ในหน้าเข้าระบ�
     expect(ชื่อผู้ใช้เป็นอีเมล("zzt")).toBe(`zzt@${ใหม่}`);
     expect(ชื่อผู้ใช้เป็นอีเมล(" ZZT ")).toBe(`zzt@${ใหม่}`);
     expect(ชื่อผู้ใช้เป็นอีเมล(`ZZT@${ใหม่}`)).toBe(`zzt@${ใหม่}`);
-    expect(ชื่อผู้ใช้เป็นอีเมล("owner@gmail.com")).toBe("owner@gmail.com");
+    expect(ชื่อผู้ใช้เป็นอีเมล("owner@other.example")).toBe("owner@other.example");
     expect(ชื่อผู้ใช้เป็นอีเมล("   ")).toBe("");
   });
   it("อีเมลเข้าระบบดีลเลอร์ห้ามใช้เป็นอีเมลติดต่อ", () => {
     expect(เป็นอีเมลเข้าระบบดีลเลอร์(`ABC@${ใหม่}`)).toBe(true);
-    expect(เป็นอีเมลเข้าระบบดีลเลอร์("abc@gmail.com")).toBe(false);
+    expect(เป็นอีเมลเข้าระบบดีลเลอร์("abc@other.example")).toBe(false);
   });
 });

@@ -55,8 +55,25 @@ export function ค่าSMTPจากตัวแปร(env: Record<string, str
   return { host, port, secure: env.SMTP_SECURE ? env.SMTP_SECURE === "true" : port === 465, user: env.SMTP_USER ?? "", pass: env.SMTP_PASS ?? "", from };
 }
 
-/** ตัวส่งจริงผ่าน nodemailer — คืน null ถ้ายังไม่ได้ตั้งค่า */
+// ── ตัวกันส่งอีเมลออกนอกเครื่อง (บอสสั่ง 30 พ.ย. 69) ──────────────────────────────────
+//   บอส: "ถ้าไม่ใช่เว็บจริง ต้องส่งได้เฉพาะ SMTP 127.0.0.1 เท่านั้น ตั้งค่าอื่น = ปฏิเสธ"
+//   เหตุ: ฐาน dev มีจดหมายค้างส่ง 83 ฉบับถึงโดเมนจากข้อมูลตัวอย่าง — ถ้า localhost/เว็บทดสอบถูกตั้ง SMTP เป็นเครื่องส่งจริง จดหมายออกไปถึงคนจริง
+//   เว็บจริง = Vercel production (VERCEL_ENV=production) เท่านั้น — NODE_ENV ใช้แยกไม่ได้ (localhost ใช้ next start = production เหมือนกัน)
+//   ที่อื่นทั้งหมด (localhost · เว็บทดสอบ · Vercel preview): SMTP_HOST ต้องเป็นเครื่องนี้ (127.0.0.1 · localhost · ::1) = ตัวดักจดหมายของ Docker
+//   ข้อทดสอบ: tests/unit/smtpLocalGuard.test.ts
+const เครื่องนี้ = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+/** เหตุที่ปฏิเสธการส่ง (ข้อความไทย) · null = ส่งได้ */
+export function เหตุปฏิเสธSMTP(env: Record<string, string | undefined>): string | null {
+  if (env.VERCEL_ENV === "production") return null;
+  const host = (env.SMTP_HOST ?? "").trim().toLowerCase();
+  if (!host || เครื่องนี้.has(host)) return null;
+  return `ไม่ใช่เว็บจริง — ส่งอีเมลได้เฉพาะ SMTP ในเครื่อง (127.0.0.1) · SMTP_HOST=${host} ถูกปฏิเสธ จดหมายยังค้างในกล่องขาออก`;
+}
+
+/** ตัวส่งจริงผ่าน nodemailer — คืน null ถ้ายังไม่ได้ตั้งค่า หรือถูกตัวกันปฏิเสธ (ไม่ใช่เว็บจริง + SMTP นอกเครื่อง) */
 export async function ตัวส่งSMTP(env: Record<string, string | undefined> = process.env): Promise<ตัวส่ง | null> {
+  const ปฏิเสธ = เหตุปฏิเสธSMTP(env);
+  if (ปฏิเสธ) { console.error(`[email] ⛔ ${ปฏิเสธ}`); return null; }
   const c = ค่าSMTPจากตัวแปร(env);
   if (!c) return null;
   const nodemailer = (await import("nodemailer")).default;
@@ -65,7 +82,12 @@ export async function ตัวส่งSMTP(env: Record<string, string | undefi
     auth: c.user ? { user: c.user, pass: c.pass } : undefined,
     connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
   });
-  return { from: c.from, ส่ง: async m => { await t.sendMail({ from: c.from, to: m.to, subject: m.subject, text: m.text }); } };
+  return { from: c.from, ส่ง: async m => {
+    // กันซ้ำตอนส่งจริง (ค่าแวดล้อมเปลี่ยนระหว่างโปรเซสรัน) — ปฏิเสธ = โยนข้อผิดพลาด จดหมายไม่ออก
+    const ปฏิเสธตอนส่ง = เหตุปฏิเสธSMTP(env);
+    if (ปฏิเสธตอนส่ง) throw new Error(ปฏิเสธตอนส่ง);
+    await t.sendMail({ from: c.from, to: m.to, subject: m.subject, text: m.text });
+  } };
 }
 
 // ── คลังจริงบนฐานข้อมูล (กุญแจฝั่งเซิร์ฟเวอร์) ──────────────────────────────────────────────

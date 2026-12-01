@@ -336,7 +336,7 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
             <FieldLabel htmlFor="ac-email" required>อีเมลเข้าระบบใหม่</FieldLabel>
             <input id="ac-email" className="form-input" value={email} disabled={ล็อก}
               onChange={e => { setEmail(e.target.value.replace(/\s/g, "")); บังคับอีเมล.ล้าง("email"); }} {...บังคับอีเมล.ผูก("email")}
-              aria-label="อีเมลเข้าระบบ" placeholder={อีเมลปัจจุบัน ? `เช่น ${อีเมลปัจจุบัน}` : "name@company.co.th"} />
+              aria-label="อีเมลเข้าระบบ" placeholder={อีเมลปัจจุบัน ? `เช่น ${อีเมลปัจจุบัน}` : "name@company.example"} />
             <FieldError>{บังคับอีเมล.ผิด.email}</FieldError>
           </div>
           <div>

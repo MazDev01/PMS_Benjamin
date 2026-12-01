@@ -31,12 +31,12 @@ for (const [ชื่อ, url] of [["สำนักงานใหญ่", `${�
     };
 
     // เคาะเว้นวรรคนำหน้า แล้วพิมพ์อีเมล — ช่องว่างต้องไม่เข้าไปอยู่ในช่อง
-    await พิมพ์ให้ติด(ช่องอีเมล, "  admin@benjamin.com ", "admin@benjamin.com", true);
-    await expect(ช่องอีเมล).toHaveValue("admin@benjamin.com");
+    await พิมพ์ให้ติด(ช่องอีเมล, "  admin@example.test ", "admin@example.test", true);
+    await expect(ช่องอีเมล).toHaveValue("admin@example.test");
 
     // วางค่าที่มีช่องว่างปนกลางก็ต้องถูกตัดเหมือนกัน
-    await พิมพ์ให้ติด(ช่องอีเมล, " admin @benjamin.com ", "admin@benjamin.com");
-    await expect(ช่องอีเมล).toHaveValue("admin@benjamin.com");
+    await พิมพ์ให้ติด(ช่องอีเมล, " admin @example.test ", "admin@example.test");
+    await expect(ช่องอีเมล).toHaveValue("admin@example.test");
 
     // ช่องรหัสผ่านต้องกันช่องว่างเหมือนกัน (บอสสั่ง 25 ส.ค. 69)
     const ช่องรหัส = page.getByLabel("รหัสผ่าน", { exact: true });

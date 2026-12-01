@@ -166,6 +166,8 @@ test("[H2] [H3] [H4] [H5] [flow·hq] หาดีลเลอร์ใหม่�
   await expect(ตั้ง.locator("[data-territory-note]")).toContainText(`ดูแลจังหวัด ${จังหวัด}`);
   await expect(ตั้ง.getByText(/เป้ายอดขายรายปีของสาขาจะตั้งตามใบเสนอ .*฿6,000,000/)).toBeVisible();
   await ตั้ง.locator("#cv-code").fill(CODE);
+  await ตั้ง.locator("#cv-address").fill("ZZTEST ที่อยู่บริษัททดสอบ");   // ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14)
+  await ตั้ง.locator("#cv-taxid").fill("-");
   await ตั้ง.getByRole("button", { name: "สร้างดีลเลอร์" }).click();
   await expect(page.getByText("สร้างดีลเลอร์สำเร็จ")).toBeVisible({ timeout: 30_000 });
 
@@ -177,6 +179,10 @@ test("[H2] [H3] [H4] [H5] [flow·hq] หาดีลเลอร์ใหม่�
   expect(พื้นที่, "HQ กำหนดจังหวัดที่ดูแลตอนแปลง").toEqual([{ province: จังหวัด }]);
   const { data: บัญชี } = await admin.from("profiles").select("role, status").eq("dealer_code", CODE);
   expect(บัญชี, "สร้างบัญชี DEALER_ADMIN อัตโนมัติ").toEqual([{ role: "DEALER_ADMIN", status: "active" }]);
+  // ที่อยู่ + เลขผู้เสียภาษีที่ HQ กรอกตอนตั้ง ลงข้อมูลบริษัทของสาขา (หัวใบเสนอราคา · รอบที่ 1 ข้อ 14)
+  const { data: ตั้งค่า } = await admin.from("dealer_settings").select("issuer").eq("dealer_code", CODE).single();
+  expect((ตั้งค่า as { issuer: Record<string, string> } | null)?.issuer, "ข้อมูลบริษัทของสาขาใหม่")
+    .toMatchObject({ address: "ZZTEST ที่อยู่บริษัททดสอบ", taxId: "-" });
   await page.getByRole("button", { name: "เสร็จแล้ว" }).click();
 
   assertNoErrors(errs, "หาดีลเลอร์ใหม่ครบเส้น");

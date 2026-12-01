@@ -244,6 +244,8 @@ test("[H5] [func·hq] ตั้งเป็นดีลเลอร์ใหม�
   const พื้นที่ดูแล = ตั้ง.locator("[data-territory-note]");
   await expect(พื้นที่ดูแล, "จังหวัดที่มีดีลเลอร์ดูแลอยู่แล้ว ต้องเลือกได้ และบอกว่าใครดูแลอยู่").toContainText(/ดูแลจังหวัด ระยอง · มี (?:[A-Z]+, )*RYG(?:, [A-Z]+)* ดูแลอยู่แล้ว/, { timeout: 15_000 });   // สาขาทดสอบที่รันพร้อมกันอาจดูแลระยองด้วย
   await ตั้ง.locator("#cv-code").fill(NEW_CODE);
+  await ตั้ง.locator("#cv-address").fill("ZZTEST ที่อยู่บริษัททดสอบ");   // ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14)
+  await ตั้ง.locator("#cv-taxid").fill("-");
   await ตั้ง.locator("#cv-province").selectOption("");
   await ตั้ง.getByRole("button", { name: "สร้างดีลเลอร์" }).click();
   await expect(ตั้ง.getByText("ต้องเลือกจังหวัดที่ดูแล 1 จังหวัดจากรายชื่อ"), "ไม่เลือกจังหวัดที่ดูแล ต้องสร้างไม่ได้").toBeVisible();
@@ -252,6 +254,10 @@ test("[H5] [func·hq] ตั้งเป็นดีลเลอร์ใหม�
 
   await expect(page.getByText("สร้างดีลเลอร์สำเร็จ")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByRole("link", { name: `ไปที่ดีลเลอร์ ${NEW_CODE}` }), "มีทางไปหน้าดีลเลอร์ที่เพิ่งสร้าง").toBeVisible();
+  // ชื่อผู้ใช้ = รหัสสาขา (ไม่กรอกอีเมลเอง) · บอกว่าดีลเลอร์พิมพ์อะไรที่หน้าเข้าระบบ (รอบที่ 1 ข้อ 2 · FLOW dealer-login-domain)
+  const บัญชีใหม่ = page.getByRole("dialog", { name: "บัญชีเข้าระบบของดีลเลอร์ใหม่", exact: true });
+  await expect(บัญชีใหม่.locator("code").first(), "ช่องแรก = ชื่อผู้ใช้ = รหัสสาขา").toHaveText(NEW_CODE);
+  await expect(บัญชีใหม่.getByTestId("new-dealer-login-hint")).toHaveText(`ดีลเลอร์พิมพ์รหัสสาขา ${NEW_CODE} + รหัสผ่าน ที่หน้าเข้าระบบของดีลเลอร์`);
   await page.getByRole("button", { name: "เสร็จแล้ว" }).click();
   await expect(page.getByRole("row", { name: new RegExp(name) }), "เป็นดีลเลอร์แล้วต้องหายจากตารางลูกค้าเป้าหมาย").toHaveCount(0, { timeout: 15_000 });
   await waitRow(sb, "dealers_directory", { code: NEW_CODE });   // อ่านผ่านมุมมอง: ผู้ใช้อ่านตาราง dealers ได้เฉพาะบางคอลัมน์ (ใบ 0091) select * ถูกปฏิเสธ
@@ -351,26 +357,27 @@ test("[ui·hq] ฟอร์มผู้สนใจ: ชื่อ + เบอร
   assertNoErrors(errs, "ฟอร์มผู้สนใจ: ช่องบังคับ");
 });
 
-test("[ui·hq] ตั้งเป็นดีลเลอร์: รหัส/ชื่อ/ภาค/จังหวัด เป็นช่องบังคับ — * แดง · ว่างแล้วกดยืนยัน = กรอบแดงทุกช่องที่ขาด (บอสสั่ง 4 พ.ย. 69)", async ({ page }) => {
+test("[ui·hq] ตั้งเป็นดีลเลอร์: รหัส/ชื่อ/ภาค/จังหวัด/ที่อยู่/เลขผู้เสียภาษี เป็นช่องบังคับ — * แดง · ว่างแล้วกดยืนยัน = กรอบแดงทุกช่องที่ขาด (บอสสั่ง 4 พ.ย. 69)", async ({ page }) => {
   // ผู้สนใจที่พร้อมแปลง (ใบตอบรับ · ยอด 0) — ปุ่มสร้างดีลเลอร์กดได้ · ไม่กดจนสร้างจริง (ช่องบังคับไม่ครบ)
   const id = await ลูกค้าเป้าหมายรองรับสาขา("ZZRQC");
   await loginUI(page, HQ_ORIGIN, "/hq/prospects", ADMIN);
   await page.goto(`${HQ_ORIGIN}/hq/prospects?open=${id}`, { waitUntil: "domcontentloaded" });
   await page.getByRole("dialog", { name: "ข้อมูลผู้สนใจ" }).getByRole("button", { name: "ตั้งเป็นดีลเลอร์" }).click();
   const ตั้ง = page.getByRole("dialog", { name: "ตั้งเป็นดีลเลอร์" });
-  for (const id of ["cv-code", "cv-name", "cv-region", "cv-province"]) {
+  // ที่อยู่ + เลขผู้เสียภาษี ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14 · บอสสั่ง 30 พ.ย. 69)
+  for (const id of ["cv-code", "cv-name", "cv-region", "cv-province", "cv-address", "cv-taxid"]) {
     await expect(ตั้ง.locator(`label[for="${id}"] [data-required]`), `${id} ต้องมี * แดงจากตัวกลาง`).toHaveCount(1);
   }
   await expect(ตั้ง.locator('label[for="cv-email"] [data-required]'), "อีเมลเว้นได้ = ไม่มี *").toHaveCount(0);
   await ตั้ง.locator("#cv-name").fill("");
   await expect(ตั้ง.getByRole("button", { name: "สร้างดีลเลอร์" }), "ใบพร้อมแปลงแล้ว = ปุ่มกดได้").toBeEnabled({ timeout: 15_000 });
   await ตั้ง.getByRole("button", { name: "สร้างดีลเลอร์" }).click();
-  for (const id of ["cv-code", "cv-name", "cv-region"]) {
+  for (const id of ["cv-code", "cv-name", "cv-region", "cv-address", "cv-taxid"]) {
     await expect(ตั้ง.locator(`#${id}`), `${id} ว่าง = กรอบแดง`).toHaveAttribute("aria-invalid", "true");
   }
   await expect(ตั้ง.locator("#cv-province"), "จังหวัดว่าง = กรอบแดง").toHaveAttribute("aria-invalid", "true");
   await expect(ตั้ง.locator("[data-field-error]").first(), "ข้อความใต้ช่องแรก (รหัส)").toHaveText("รหัสดีลเลอร์ต้องเป็นตัวอักษร A–Z 2–5 ตัว (ห้ามมีตัวเลข)");
-  await expect(ตั้ง.getByRole("alert").filter({ hasText: "กรอกให้ครบก่อนบันทึก: รหัสดีลเลอร์ · ชื่อดีลเลอร์ · ภาค · จังหวัดที่ตั้ง / ที่ดูแล" }),
+  await expect(ตั้ง.getByRole("alert").filter({ hasText: "กรอกให้ครบก่อนบันทึก: รหัสดีลเลอร์ · ชื่อดีลเลอร์ · ภาค · จังหวัดที่ตั้ง / ที่ดูแล · ที่อยู่บริษัท · เลขประจำตัวผู้เสียภาษี" }),
     "แถบผิดพลาดสรุปช่องที่ขาดครบ (ไม่ซ้ำข้อความใต้ช่อง)").toHaveCount(1);
   await expect(ตั้ง.locator("#cv-code"), "โฟกัสช่องแรกที่ขาด").toBeFocused();
   await ตั้ง.locator("#cv-code").fill("ZZRQ");

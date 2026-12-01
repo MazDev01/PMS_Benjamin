@@ -175,7 +175,9 @@ test.describe("หน้าจอ 4 ขั้น", () => {
     await expect(แถว("ส่งแล้ว").locator("[data-stage-sub]")).toHaveText("ส่งแล้ว");
     await expect(แถว("ได้ใบ").locator("[data-stage-sub]"), "ได้ใบ HQ ไม่มีป้ายย่อย").toHaveCount(0);
     for (const x of ["ใหม่", "ได้ใบ", "ทำใบ", "ส่งแล้ว"]) await expect(แถว(x).locator("[data-progress-cell]"), `${x}: แถบ 4 ช่อง`).toHaveCount(4);
-    await expect(แถว("ทำใบ").locator("[data-progress]")).toHaveAttribute("data-progress", "100");
+    // ขั้น 4 ยังไม่ส่ง = 88 · ส่งแล้ว = 95 · 100 เฉพาะปิดสำเร็จ (บอสตัดสิน ก · รอบที่ 1 ข้อ 9 · 30 พ.ย. 69 · ลีดเปิดอยู่ไม่ขึ้น 100%)
+    await expect(แถว("ทำใบ").locator("[data-progress]")).toHaveAttribute("data-progress", "88");
+    await expect(แถว("ส่งแล้ว").locator("[data-progress]")).toHaveAttribute("data-progress", "95");
     await expect(แถว("ได้ใบ").locator("[data-progress]")).toHaveAttribute("data-progress", "75");
     await expect(page.locator("tbody"), "ตารางไม่มีชื่อขั้นเดิม").not.toContainText(ชื่อเดิม);
 

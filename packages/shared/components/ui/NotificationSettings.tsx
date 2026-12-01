@@ -135,7 +135,7 @@ export function EmailListEditor({ value, onChange, label = "อีเมลผ�
   const เพิ่ม = () => {
     const e = พิมพ์.trim().toLowerCase();
     if (!e) { setเตือน("พิมพ์อีเมลก่อนกดเพิ่ม"); return; }
-    if (!รูปแบบอีเมลผู้รับ.test(e)) { setเตือน(`“${e}” รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th`); return; }
+    if (!รูปแบบอีเมลผู้รับ.test(e)) { setเตือน(`“${e}” รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com`); return; }
     if (value.includes(e)) { setเตือน(`${e} อยู่ในรายชื่อแล้ว`); return; }
     onChange([...value, e]); setพิมพ์(""); setเตือน("");
   };
@@ -179,7 +179,7 @@ export function DealerRecipientsCard() {
   };
   const เพิ่ม = () => {
     const e = พิมพ์.trim().toLowerCase();
-    if (!รูปแบบอีเมลผู้รับ.test(e)) { setเตือน(`“${e || "(ว่าง)"}” รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th`); return; }
+    if (!รูปแบบอีเมลผู้รับ.test(e)) { setเตือน(`“${e || "(ว่าง)"}” รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com`); return; }
     if (โดเมนเข้าระบบดีลเลอร์.test(e)) { setเตือน("อีเมลเข้าระบบของดีลเลอร์ไม่มีกล่องจดหมายจริง — ใช้อีเมลที่ติดต่อได้จริง"); return; }
     void ทำ("add", () => notificationsRepo.addRecipient(e), () => setพิมพ์(""));
   };

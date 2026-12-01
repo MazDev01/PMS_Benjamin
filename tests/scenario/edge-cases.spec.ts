@@ -256,14 +256,14 @@ test("[edge·hq] กดปุ่ม 'สร้างดีลเลอร์' �
 test("[edge·hq] กดปุ่ม 'บันทึก' (เพิ่มผู้ใช้งาน HQ) ซ้ำเร็ว ๆ → สร้างบัญชีแค่ 1 ราย ไม่ซ้ำ", async ({ page }) => {
   const sb = await db(ADMIN);
   const NAME = tg("ผู้ใช้กดซ้ำ");
-  const EMAIL = `zzedge-user-${Date.now()}@benjamin.co.th`;
+  const EMAIL = `zzedge-user-${Date.now()}@example.test`;
   await purgeHQUsersByName(NAME); // กันของค้างจากรอบก่อนที่ล้มกลางคัน
 
   await loginUI(page, HQ_ORIGIN, "/hq/login", ADMIN);
   await page.goto(`${HQ_ORIGIN}/hq/users`, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "เพิ่มผู้ใช้งาน HQ" }).click();
   await page.getByPlaceholder("ชื่อ", { exact: true }).fill(NAME);
-  await page.getByPlaceholder("name@benjamin.co.th").fill(EMAIL);
+  await page.getByPlaceholder("name@example.com").fill(EMAIL);
   // HQ บทบาทเดียว "สำนักงานใหญ่" (บอสสั่ง 5 พ.ย. 69 · ใบ 0282) — ไม่มีช่องเลือกบทบาทแล้ว แสดงเป็นข้อความตายตัว
   await expect(page.getByRole("dialog").getByLabel("บทบาท", { exact: true })).toHaveText("สำนักงานใหญ่");
 

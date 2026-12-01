@@ -38,6 +38,7 @@ import { FieldLabel, FieldError, useRequiredFields, กรอบผิด } from
 import { ข้อความช่องขีด, ตรวจช่องบังคับ, สรุปช่องที่ขาด, type ช่องบังคับ } from "@pms/shared/lib/requiredFields";
 import { refช่องในกล่อง } from "../_form/ผูกช่องห่อ";
 import { formatPhone } from "@pms/shared/lib/format";
+import { ข้อความเบอร์ผิด, ข้อความอีเมลผิด } from "@pms/shared/lib/contactFormat";
 import { fmtLeadValue } from "@pms/shared/lib/format";
 import { useEscapeKey } from "@pms/shared/lib/useModalA11y";
 import { useRole } from "@pms/shared/context/RoleContext";
@@ -264,6 +265,14 @@ function ช่องบังคับของลีด(v: { company: string; 
   ];
 }
 
+/** ช่องเบอร์/อีเมลที่ผิดรูปแบบ (กติกาเดียวกับฐาน ใบ 0308 · lib/contactFormat.ts) — [คีย์ช่อง, ข้อความ] */
+function ช่องผิดรูปแบบ(v: { phone: string; email: string }): [string, string][] {
+  const ผล: [string, string][] = [];
+  const เบอร์ = ข้อความเบอร์ผิด(v.phone); if (เบอร์) ผล.push(["phone", เบอร์]);
+  const อีเมล = ข้อความอีเมลผิด(v.email); if (อีเมล) ผล.push(["email", อีเมล]);
+  return ผล;
+}
+
 function OverviewEditor({ lead, persons, onSave }: {
   lead: LeadRow; persons: string[]; onSave: (intent: LeadIntent) => void;
 }) {
@@ -311,6 +320,9 @@ function OverviewEditor({ lead, persons, onSave }: {
 
   function save() {
     if (!บังคับ.ตรวจ(ช่องบังคับของลีด(f))) return;
+    // รูปแบบเบอร์/อีเมล — ตรวจเฉพาะช่องที่แก้ (ลีดเก่าที่เบอร์ผิดอยู่แล้วแก้ช่องอื่นได้ · กติกาเดียวกับฐาน ใบ 0308)
+    const ผิดรูป = ช่องผิดรูปแบบ({ phone: f.phone !== (ต้นฉบับ.phone ?? "") ? f.phone : "", email: f.email !== (ต้นฉบับ.email ?? "") ? f.email : "" });
+    if (ผิดรูป.length) { ผิดรูป.forEach(([k, m]) => บังคับ.ตั้งผิด(k, m)); return; }
     const หลัง: LeadRow = {
       // value (ประเมินราคาเดิม) ไม่แก้จากหน้าเว็บแล้ว — ไม่อยู่ในฟอร์ม จึงคงค่าเดิมในฐาน
       ...lead, ...f, logo: f.logo || undefined,
@@ -355,7 +367,7 @@ function OverviewEditor({ lead, persons, onSave }: {
         </div>
         <Cell icon={User}    label={ช่อง.ผู้ติดต่อ} ป้าย={<FieldLabel htmlFor="ov-contact" required className="" style={OV_CELL_LBL}>{ช่อง.ผู้ติดต่อ}</FieldLabel>} ผิด={บังคับ.ผิด.contact}><input id="ov-contact" aria-label="ชื่อผู้ติดต่อ" value={f.contact} onChange={e=>set("contact",e.target.value)} {...ผูกช่อง("contact", inp)} /></Cell>
         <Cell icon={Phone}   label={ช่อง.โทรศัพท์} ป้าย={<FieldLabel htmlFor="ov-phone" required className="" style={OV_CELL_LBL}>{ช่อง.โทรศัพท์}</FieldLabel>} ผิด={บังคับ.ผิด.phone}><input id="ov-phone" inputMode="tel" value={f.phone} onChange={e=>set("phone",formatPhone(e.target.value))} placeholder="0XX-XXX-XXXX" {...ผูกช่อง("phone", inp)} /></Cell>
-        <Cell icon={Mail}    label={ช่อง.อีเมล}><input aria-label={ช่อง.อีเมล} value={f.email} onChange={e=>set("email",e.target.value)} type="email" style={inp} /></Cell>
+        <Cell icon={Mail}    label={ช่อง.อีเมล} ผิด={บังคับ.ผิด.email}><input id="ov-email" aria-label={ช่อง.อีเมล} value={f.email} onChange={e=>set("email",e.target.value)} type="email" {...ผูกช่อง("email", inp)} /></Cell>
         {/* ⚠️ ทุกช่องเลือกในแผงนี้ต้องมีตัวเลือก "ยังไม่ระบุ" (บั๊กจริง พบ 10 ส.ค. 69)
             ค่าจริงเป็นว่างได้ทุกช่อง แต่ถ้าไม่มีตัวเลือกว่างให้ตรง เบราว์เซอร์จะโชว์ตัวเลือกแรกแทน
             → หน้าจอบอกว่ากรอกแล้ว ทั้งที่ในระบบยังว่าง แล้วผู้ใช้ก็หาสาเหตุไม่เจอ */}
@@ -550,6 +562,14 @@ function LeadFormModal({ onClose, onSave, persons, initial }: {
       setSubmitError(สรุปช่องที่ขาด(ช่องบังคับ, ตรวจช่องบังคับ(ช่องบังคับ)));
       return;
     }
+    // รูปแบบเบอร์/อีเมล (รอบที่ 1 ข้อ 4 · ฐานกันซ้ำ ใบ 0308) — เดิมรับเบอร์ "12" อีเมล "not-an-email"
+    const ผิดรูป = ช่องผิดรูปแบบ(form);
+    if (ผิดรูป.length) {
+      ผิดรูป.forEach(([k, m]) => บังคับ.ตั้งผิด(k, m));
+      setSubmitError(ผิดรูป[0][1]);
+      document.getElementById(ผิดรูป[0][0] === "phone" ? "lf-phone" : "lf-email")?.focus();
+      return;
+    }
     savingRef.current = true;
     setSubmitError("");
     const base = {
@@ -649,9 +669,10 @@ function LeadFormModal({ onClose, onSave, persons, initial }: {
                 <FieldError>{บังคับ.ผิด.phone}</FieldError>
               </div>
               <div>
-                <label style={labelStyle}>{ช่อง.อีเมล}</label>
-                <input value={form.email} onChange={e=>set("email",e.target.value)}
-                  placeholder="email@company.com" type="email" style={inputStyle} />
+                <label htmlFor="lf-email" style={labelStyle}>{ช่อง.อีเมล}</label>
+                <input id="lf-email" value={form.email} onChange={e=>set("email",e.target.value)}
+                  placeholder="email@company.example" type="email" {...ผูกช่อง("email", inputStyle)} />
+                <FieldError>{บังคับ.ผิด.email}</FieldError>
               </div>
               {/* ที่อยู่ — กรอกตั้งแต่ตอนเป็นลูกค้าเป้าหมาย แล้วส่งต่อเป็นที่อยู่ลูกค้าตอนปิดการขายสำเร็จ
                   เดิมช่องนี้มีเฉพาะฝั่งลูกค้า เซลส์จึงต้องไปตามถามซ้ำหลังปิดการขาย (บอสแจ้ง 19 ส.ค. 69) */}

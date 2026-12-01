@@ -47,9 +47,11 @@ async function ขั้นในตารางและแผง(page: Page, c
   expect(await เซลล์ขั้น.getByRole("img").count(), "ช่องขั้นตอนไม่มีแถบความคืบหน้าซ้อน").toBe(0);
   const ป้ายแถบ = await row.locator("td").nth(ช่องคืบหน้า).getByRole("img").getAttribute("aria-label");
   const ร้อย = Number(ป้ายแถบ?.match(/ความคืบหน้า (\d+)%/)?.[1] ?? NaN);
-  expect(ร้อย % 25, `ความคืบหน้าเป็นขั้นละ 25% (4 ขั้น · ${ป้ายแถบ})`).toBe(0);
+  // ขั้น 1–3 = ขั้นละ 25% · ขั้น 4 ยังไม่ส่ง = 88 · ส่งแล้ว = 95 (บอสตัดสิน ก · รอบที่ 1 ข้อ 9 · 30 พ.ย. 69 · ลีดเปิดอยู่ไม่ขึ้น 100%)
+  const ขั้นสี่ = ร้อย === 88 || ร้อย === 95;
+  expect(ขั้นสี่ || (ร้อย % 25 === 0 && ร้อย <= 75), `ความคืบหน้า: ขั้น 1–3 ขั้นละ 25% · ขั้น 4 = 88/95 (${ป้ายแถบ})`).toBe(true);
   expect(await row.locator("td").nth(ช่องคืบหน้า).locator("[data-progress-cell]").count(), "แถบความคืบหน้า 4 ช่อง").toBe(4);
-  const คืบหน้า = ร้อย / 25;
+  const คืบหน้า = ขั้นสี่ ? 4 : ร้อย / 25;
   await row.getByRole("button", { name: "ดูรายละเอียด" }).first().click();
   const แถบ = page.getByRole("list", { name: "ขั้นการขาย" });
   await expect(แถบ).toBeVisible({ timeout: 15_000 });

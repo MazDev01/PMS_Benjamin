@@ -87,5 +87,24 @@ export async function เตรียม() {
     if (r.status !== 0) throw new Error(`SQL ฐาน dev: ${(r.stderr || r.stdout).trim().split(/\r?\n/).slice(-3).join(" ")}`);
     return r.stdout;
   };
-  return { svc, เข้า, sql, คอนเทนเนอร์, ทดสอบ, ไฟล์บัญชี, อ่านบัญชี, บัญชีผู้ใช้, วัน, ป้ายวัน, เวลาย้อน, ต้อง, ป้าย, เบอร์ };
+  /** ทำไฟล์บัญชีให้ตรงฐาน dev ทุกครั้งที่รัน (รอบที่ 1 นอกรายการ · 30 พ.ย. 69 — เดิม LPG · SKL · AYA · KRI · SNI · hq-staff-2 ในไฟล์เข้าไม่ได้)
+   *  ทุกแถว: เข้าระบบด้วยรหัสในไฟล์ · เข้าไม่ได้แต่มีบัญชี = ตั้งรหัสในฐานให้เท่าไฟล์ · ไม่มีบัญชีในฐานแล้ว = เอาแถวออกจากไฟล์ · คืนจำนวนแต่ละแบบ */
+  const ซิงก์ไฟล์บัญชี = async () => {
+    const j = อ่านบัญชี();
+    const { data: list } = await svc.auth.admin.listUsers({ perPage: 1000 });
+    const ผล = { ตรงอยู่แล้ว: 0, ตั้งรหัสใหม่: 0, เอาออก: [] };
+    const คงไว้ = [];
+    for (const b of j.บัญชี) {
+      const u = list?.users?.find(x => x.email === b.email);
+      if (!u) { ผล.เอาออก.push(b.email.split("@")[0]); continue; }
+      const c = createClient(API, ค่า.ANON_KEY, { auth: { persistSession: false } });
+      const { error } = await c.auth.signInWithPassword({ email: b.email, password: b.password });
+      if (error) { ต้อง(await svc.auth.admin.updateUserById(u.id, { password: b.password }), `ตั้งรหัส ${b.email}`); ผล.ตั้งรหัสใหม่++; }
+      else ผล.ตรงอยู่แล้ว++;
+      คงไว้.push(b);
+    }
+    เขียนบัญชี({ ...j, บัญชี: คงไว้ });
+    return ผล;
+  };
+  return { svc, เข้า, sql, คอนเทนเนอร์, ทดสอบ, ไฟล์บัญชี, อ่านบัญชี, บัญชีผู้ใช้, ซิงก์ไฟล์บัญชี, วัน, ป้ายวัน, เวลาย้อน, ต้อง, ป้าย, เบอร์ };
 }
