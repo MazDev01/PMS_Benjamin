@@ -115,8 +115,13 @@ test("[live·แฟรนไชส์] ผู้สนใจ → ใบค่า
   const ผล = page.getByRole("dialog", { name: "บัญชีเข้าระบบของดีลเลอร์ใหม่" });
   await expect(ผล.getByText("สร้างดีลเลอร์สำเร็จ")).toBeVisible({ timeout: 30_000 });
   const ค่า = ผล.locator("code");
-  const อีเมล = (await ค่า.nth(0).innerText()).trim(), รหัสผ่าน = (await ค่า.nth(1).innerText()).trim();
-  expect(อีเมล.toLowerCase(), "อีเมลเข้าระบบตามรหัสสาขา").toBe("zztn@dealer.benjaminpebsteel.com");
+  // หน้าต่างแสดง "ชื่อผู้ใช้" = รหัสสาขา (FLOW dealer-login-username · รอบที่ 1 ข้อ 2 + 13 · 30 พ.ย. 69) — ไม่ใช่อีเมลเต็มแล้ว
+  //   (รอบตรวจ deploy42 1 ธ.ค. 69: ข้อนี้ยังคาดอีเมลเต็ม · หน้าจอถูกตาม FLOW → แก้ข้อทดสอบ) · ขั้น 7 เข้าระบบด้วยค่าที่หน้าจอแจ้งนี้จริง
+  const ชื่อผู้ใช้ = (await ค่า.nth(0).innerText()).trim(), รหัสผ่าน = (await ค่า.nth(1).innerText()).trim();
+  expect(ชื่อผู้ใช้.toUpperCase(), "ชื่อผู้ใช้ = รหัสสาขา").toBe(รหัส);
+  const { data: บัญชีในระบบ } = await svc.from("profiles").select("id").eq("dealer_code", รหัส).single();
+  const { data: ผู้ใช้ } = await svc.auth.admin.getUserById(String((บัญชีในระบบ as { id: string } | null)?.id ?? ""));
+  expect(ผู้ใช้?.user?.email, "อีเมลเข้าระบบจริงตามรหัสสาขา (โดเมนเข้าระบบดีลเลอร์ · FLOW dealer-login-domain)").toBe("zztn@dealer.benjaminpebsteel.com");
   expect(รหัสผ่าน.length, "มีรหัสผ่านให้แจ้งดีลเลอร์").toBeGreaterThanOrEqual(8);
 
   // ผลในฐาน: สาขา · จังหวัด · บัญชี · ผู้สนใจ
@@ -133,7 +138,7 @@ test("[live·แฟรนไชส์] ผู้สนใจ → ใบค่า
   const dp = await ใหม่.newPage();
   const พัง: string[] = [];
   dp.on("response", r => { if (r.status() >= 500) พัง.push(`${r.status()} ${new URL(r.url()).pathname}`); });
-  await เข้าระบบ(dp, DEALER, "/login", { email: อีเมล, password: รหัสผ่าน });
+  await เข้าระบบ(dp, DEALER, "/login", { email: ชื่อผู้ใช้, password: รหัสผ่าน });   // พิมพ์รหัสสาขาที่หน้าจอแจ้ง ในช่อง "รหัสสาขา"
   await expect(dp, "เข้าแล้วเข้าหน้าหลักทันที").toHaveURL(/\/dashboard/, { timeout: 30_000 });
   await dp.goto(`${DEALER}/leads`, { waitUntil: "domcontentloaded" });
   await expect(dp.getByRole("button", { name: "เพิ่มลูกค้าเป้าหมาย" }).first(), "ดีลเลอร์ใหม่เปิดหน้าลูกค้าเป้าหมายได้").toBeVisible({ timeout: 30_000 });

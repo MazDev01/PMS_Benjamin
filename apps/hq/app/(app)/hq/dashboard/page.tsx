@@ -286,7 +286,9 @@ export default function HQDashboard() {
                   <Link key={d.code} href={`/hq/dealers/${d.code}`} data-top-row={d.code} className="clickable hq-tap"
                     aria-label={`เปิดหน้าดีลเลอร์ ${d.name}`} style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "inherit" }}>
                     <span style={{ width: 16, textAlign: "center", fontSize: "0.74rem", fontWeight: 700, color: "#6b7280", flexShrink: 0 }}>{i + 1}</span>
-                    <span style={{ flex: "0 0 84px", fontSize: "0.76rem", fontWeight: 700, color: "#1F2937", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name.replace("Benjamin ", "")}</span>
+                    {/* ชื่อหดได้ (เหลืออย่างน้อย 40px · ตัด …) — จอมือถือการ์ดกว้างเท่าจอ (.hq-row3c minmax(0,1fr) · รอบที่ 1 ข้อ 6)
+                        เดิมคอลัมน์กว้างคงที่รวม ~302px ล้นการ์ดที่ 390px → ตัวเลขท้ายแถวชิดขอบการ์ด 1px (layout-spacing · รอบตรวจ deploy42 1 ธ.ค. 69) */}
+                    <span title={d.name} style={{ flex: "0 1 84px", minWidth: 40, fontSize: "0.76rem", fontWeight: 700, color: "#1F2937", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name.replace("Benjamin ", "")}</span>
                     <div style={{ flex: 1, height: 8, background: "var(--muted)", borderRadius: 999, overflow: "hidden", minWidth: 20 }}>
                       <div className="bar-grow" style={{ height: "100%", width: `${Math.round(d.sales / max * 100)}%`, background: PRIMARY, borderRadius: 999 }} />
                     </div>

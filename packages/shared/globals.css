@@ -1402,9 +1402,12 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
    จอ ≤ 640: กลุ่มปุ่มขึ้นแถวบน ชิดขวา (ปุ่มปิดมุมขวาบนเสมอ · ปุ่มเยอะตัดบรรทัด) · ชื่อเต็มความกว้างแถวล่าง
    เฉพาะหัวที่มี 2 กล่อง div (ชื่อ + กลุ่มปุ่ม) — หัวของ RowPanel ตัวกลาง (ชื่อ + ปุ่มปิด · ปุ่มอยู่แถวใต้ชื่อแล้ว) ไม่เข้าเงื่อนไข */
 @media (max-width: 640px) {
-  [data-panel-head]:has(> div + div) { flex-wrap: wrap !important; row-gap: 10px; }
-  [data-panel-head]:has(> div + div) > div:first-child { order: 2; flex: 1 1 100% !important; min-width: 0; max-width: 100%; }
-  [data-panel-head]:has(> div + div) > div:last-child { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; min-width: 0; }
+  /* ชื่อซ้าย · กลุ่มปุ่มขวา แถวเดียวเหมือนเดิม แต่กลุ่มปุ่มหดได้ (กว้างไม่เกิน 55%) และตัดบรรทัดแบบ wrap-reverse = แถวสุดท้าย (มีปุ่มปิด) อยู่บนสุด
+     → ปุ่มปิดมุมขวาบนเสมอ · ชื่อเหลือ ≥ 45% ไม่ถูกบีบ · ข้อมูลไม่ทับกล่องปุ่ม (panel-head-close.spec)
+     เดิม (60dc5915): กลุ่มปุ่มเต็มแถวบน ชื่อแถวล่าง → กล่องปุ่มเริ่มขอบซ้าย ข้อมูลหัวแผงลูกค้า/ลีด "ทับปุ่ม" (รอบตรวจ deploy42 1 ธ.ค. 69) */
+  [data-panel-head]:has(> div + div) { flex-wrap: nowrap !important; align-items: flex-start !important; }
+  [data-panel-head]:has(> div + div) > div:first-child { flex: 1 1 auto !important; min-width: 0; }
+  [data-panel-head]:has(> div + div) > div:last-child { flex: 0 1 auto !important; max-width: 55%; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 6px; min-width: 0; }
   /* ข้อมูลลูกค้า (แผงลูกค้าดีลเลอร์) 2 คอลัมน์ → คอลัมน์เดียว · เดิมที่ 390px ค่าถูกตัด (ที่อยู่ · จังหวัด · ผู้รับผิดชอบ) */
   .cust-info-grid { grid-template-columns: minmax(0, 1fr) !important; }
 }

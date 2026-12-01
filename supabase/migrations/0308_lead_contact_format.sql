@@ -15,7 +15,10 @@ declare
   เบอร์ text;
   อีเมล text;
 begin
-  if (tg_op = 'INSERT' or new.phone is distinct from old.phone) and btrim(coalesce(new.phone, '')) <> '' then
+  -- ตรวจรูปแบบเฉพาะเมื่อมีตัวเลขอย่างน้อย 1 ตัว — ไม่มีตัวเลขเลย ("-" · "ไม่มี" · ช่องว่าง) = "ไม่มีเบอร์" ให้ตัวกันเดิม
+  --   leads_new_lead_guard (ใบ 0186 · lead_phone_required) ตัดสิน · trigger นี้ชื่อเรียงก่อน จึงทำงานก่อน — เดิมตรวจทุกค่าที่ไม่ว่าง
+  --   → "-" ได้ lead_phone_format แทน lead_phone_required (รอบตรวจเต็ม deploy42 1 ธ.ค. 69 · flow-lead-rules-at-db.spec.ts)
+  if (tg_op = 'INSERT' or new.phone is distinct from old.phone) and regexp_replace(coalesce(new.phone, ''), '\D', '', 'g') <> '' then
     เบอร์ := _phone_digits(new.phone);
     if เบอร์ !~ '^0[0-9]{8,9}$' then
       raise exception 'lead_phone_format: เบอร์โทรศัพท์ "%" ไม่ถูกต้อง — ต้องเป็นตัวเลข 9–10 หลักขึ้นต้นด้วย 0 เช่น 0XX-XXX-XXXX หรือ 0X-XXX-XXXX', new.phone

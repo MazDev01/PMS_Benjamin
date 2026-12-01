@@ -67,7 +67,9 @@ async function ตรวจหัวหน้าต่าง(page: Page, ชื�
     const ปุ่ม = [...h.querySelectorAll("button")].map(b => b.getBoundingClientRect().right);
     return { ชื่อกว้าง: ชื่อ.width, ขวาสุด: Math.max(...ปุ่ม), จอ: window.innerWidth };
   });
-  expect(ผล.ชื่อกว้าง, `${ชื่อหน้า}: ชื่อในหัวหน้าต่างไม่ถูกบีบ (เดิมบรรทัดละตัวอักษร)`).toBeGreaterThan(250);
+  // ≥ 120px (ไม่ใช่เต็มแถว): หัวมือถือคงแบบข้อมูลซ้าย · กลุ่มปุ่มขวา (≤ 55%) ตามข้อทดสอบเดิม panel-head-close.spec (บอสสั่ง 3 พ.ย. 69)
+  //   ฉบับ 60dc5915 ตั้ง > 250 (ชื่อเต็มแถว · ปุ่มย้ายขึ้นแถวบน) ขัดกับข้อนั้น → รอบตรวจ deploy42 ตก 2 ข้อ · เดิมก่อนรอบที่ 1 ชื่อเหลือ < 20px (บรรทัดละตัวอักษร)
+  expect(ผล.ชื่อกว้าง, `${ชื่อหน้า}: ชื่อในหัวหน้าต่างไม่ถูกบีบ (เดิมบรรทัดละตัวอักษร)`).toBeGreaterThanOrEqual(120);
   expect(ผล.ขวาสุด, `${ชื่อหน้า}: ปุ่มบนหัว (รวมปุ่มปิด) อยู่ในจอ`).toBeLessThanOrEqual(ผล.จอ);
 }
 const ปุ่มตา = (page: Page) => page.locator("button:has(svg.lucide-eye), a:has(svg.lucide-eye)").first();

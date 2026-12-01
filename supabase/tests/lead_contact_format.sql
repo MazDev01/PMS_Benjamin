@@ -54,7 +54,9 @@ set local session_replication_role = origin;
 do $$
 declare
   เบอร์ถูก text[] := array['000-000-7601', '0000007602', '00-000-7603', '000-000-760', '+66 00 000 7604', '000 000 7605'];
-  เบอร์ผิด text[] := array['12', '000-000-76', '12345678901', '1000007601', 'abc', '000-000-76012'];
+  เบอร์ผิด text[] := array['12', '000-000-76', '12345678901', '1000007601', '000-000-76012', 'โทร 12'];
+  -- ไม่มีตัวเลขเลย = "ไม่มีเบอร์" → ตัวกันเดิม lead_phone_required (ใบ 0186) ตัดสิน ไม่ใช่ lead_phone_format (รอบตรวจ deploy42 1 ธ.ค. 69)
+  ไม่มีเบอร์ text[] := array['-', 'ไม่มี', 'abc', '   '];
   อีเมลถูก text[] := array['name@example.com', 'a.b+c@example.test', ' x@y.test '];
   อีเมลผิด text[] := array['not-an-email', 'a@b', 'a@b.c', 'a b@c.test', '@c.test', 'a@@c.test'];
   v text;
@@ -67,6 +69,12 @@ begin
   foreach v in array อีเมลผิด loop
     n := n + 1; perform lctest.must_fail(lctest.ins(n, '000-001-' || lpad(n::text, 4, '0'), v), 'lead_email_format', format('1) สร้างลีดอีเมล %s = ปฏิเสธ', v));
   end loop;
+  -- 1b) ไม่มีตัวเลขเลย ด้วยสิทธิ์ดีลเลอร์ (ตัวกันเบอร์ว่างทำงานเฉพาะผู้ใช้ที่ล็อกอิน) → lead_phone_required
+  perform lctest.as_dealer();
+  foreach v in array ไม่มีเบอร์ loop
+    n := n + 1; perform lctest.must_fail(lctest.ins(n, v, null), 'lead_phone_required', format('1b) สร้างลีดเบอร์ "%s" (ไม่มีตัวเลข) = ไม่มีเบอร์ ไม่ใช่รูปแบบผิด', v));
+  end loop;
+  perform lctest.as_admin();
   foreach v in array เบอร์ถูก loop
     n := n + 1; perform lctest.must_pass(lctest.ins(n, v, null), format('1) สร้างลีดเบอร์ %s = ผ่าน', v));
   end loop;
