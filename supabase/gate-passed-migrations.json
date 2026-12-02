@@ -1,8 +1,8 @@
 {
  "คำอธิบาย": "ใบปรับฐานที่ผ่านรอบตรวจเต็มแล้ว — เขียนโดย scripts/test-prodbuild.mjs เท่านั้น ห้ามแก้มือ (db:push:prod ตรวจกับไฟล์นี้)",
- "บันทึกเมื่อ": "2026-11-30 14:55:38",
- "รอบ": "2026-11-30-13-37-30",
- "จำนวน": 304,
+ "บันทึกเมื่อ": "2026-12-01 15:10:41",
+ "รอบ": "2026-12-01-13-43-14",
+ "จำนวน": 307,
  "ใบ": {
   "0001_schema.sql": "32f78822739ea76e0cab1dee5f4c3ca94838577da2f0b6813165ff5d67753ff4",
   "0002_rls.sql": "0e1fbc253d3553f4b73e3dc080c61cbc8bee4350a286955545ffc1b0a863be7d",
@@ -307,12 +307,15 @@
   "0302_quote_rejected_bell.sql": "3c67c4aa4cd8b618474ed74d76fe11935e746235a63fb0dc30617e35a13fb6bc",
   "0303_option_other_always.sql": "a61aaf63036374c654e769612bbfcf2c99fdc12ed9b50a3639e5a59042c6124c",
   "0304_brand_logo.sql": "7c4a012fea4edd22fabb07bbcb557bde6e6c5e4e9e2764a46bb0cf0e6d554a67",
-  "0305_hq_quote_save_stale_guard.sql": "57706fcb4977c44cb946b4594316c4ab0eb85a53e0f4e5a45848c60e1c8609f4"
+  "0305_hq_quote_save_stale_guard.sql": "57706fcb4977c44cb946b4594316c4ab0eb85a53e0f4e5a45848c60e1c8609f4",
+  "0306_dealer_settings_tax_range.sql": "da0336afb32ba4c32c088fbc80c181a348ec2181e68facafe4ed4d8b6e14137e",
+  "0307_quote_next_no_preview.sql": "d2c7f107cf1f21932cd286acaaa1e2a32ffc0cdd4e71212c72210c232bab412e",
+  "0308_lead_contact_format.sql": "134613304b66ca7d9bfa4d9a9fbab1c146a369849c7ac39baff02bdd074db567"
  },
  "รอรับทราบ": {
-  "รอบ": "2026-11-30-13-37-30",
+  "รอบ": "2026-12-01-13-43-14",
   "ข้อไม่นิ่ง": [
-   "notify-settings.spec.ts › [ui·dealer] ตั้งค่า › การแจ้งเตือน: ว่าง = กล่องแดง · เพิ่ม → รอยืนยัน → ส่งโค้ด → ยืนยันแล้ว · ส่งอีเมลทดสอบ · ตารางตรง FLOW"
+   "dealer-password-change-relogin.spec.ts › [auth·dealer] เปลี่ยนรหัสผ่านตัวเองสำเร็จ → ถูกพาไปเข้าสู่ระบบใหม่ ไม่ค้างแบบล็อกอินผี"
   ]
  }
 }
