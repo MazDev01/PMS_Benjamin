@@ -125,7 +125,7 @@ test("route ที่ไม่มีสิทธิ์ยังถูกปฏ�
       name: "ดีลเลอร์สร้างผู้ใช้ HQ",
       run: () => request.post(`${HQ_ORIGIN}/api/admin/users`, {
         headers: { authorization: `Bearer ${rygToken}` }, ...รอได้,
-        data: { name: "x", email: "x@y.co", role: "SUPER_ADMIN" },
+        data: { name: "x", email: "x@y.example", role: "SUPER_ADMIN" },
       }),
     },
     {

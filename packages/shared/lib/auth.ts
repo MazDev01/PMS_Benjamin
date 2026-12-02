@@ -42,16 +42,16 @@ const HQ_ROLE_MAP: Record<string, UserRole> = {
 
 // บัญชีเดโมในตัว — อีเมลที่หน้า login แนะนำ (ผูกกับ session สำเร็จรูป 2 ตัว)
 const BUILT_IN: { email: string; session: MockSession }[] = [
-  { email: "admin@benjamin.com", session: sessions.hq },      // ผู้ดูแลสำนักงานใหญ่
-  { email: "cnx@dealer.com",     session: sessions.dealer },  // ดีลเลอร์เชียงใหม่ (CNX)
+  { email: "admin@example.test", session: sessions.hq },      // ผู้ดูแลสำนักงานใหญ่
+  { email: "cnx@dealer.example",     session: sessions.dealer },  // ดีลเลอร์เชียงใหม่ (CNX)
 ];
 
 /** บัญชีที่ปุ่ม "เข้าใช้งานได้เลย" บนหน้าล็อกอินใช้ — โหมดเดโมเท่านั้น
  *  ⚠️ ปุ่มนั้นถูกกันด้วย !REAL_BACKEND ที่ LoginCard · ระบบจริงไม่เรนเดอร์เลย
  *     ค่าที่นี่จึงเป็นแค่ "ทางลัดของชุดสาธิต" ไม่ใช่ช่องทางเข้าระบบจริง */
 export const DEMO_LOGINS: { email: string; label: string; scopeAll: boolean }[] = [
-  { email: "admin@benjamin.com", label: "เข้าใช้งานเป็น สำนักงานใหญ่", scopeAll: true },
-  { email: "cnx@dealer.com",     label: "เข้าใช้งานเป็น ดีลเลอร์", scopeAll: false },
+  { email: "admin@example.test", label: "เข้าใช้งานเป็น สำนักงานใหญ่", scopeAll: true },
+  { email: "cnx@dealer.example",     label: "เข้าใช้งานเป็น ดีลเลอร์", scopeAll: false },
 ];
 
 type StoredHQUser = { name: string; email: string; role: string; status: string };

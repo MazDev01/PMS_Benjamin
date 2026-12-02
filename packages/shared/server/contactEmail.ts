@@ -26,7 +26,7 @@ export async function สถานะอีเมลติดต่อ(admin: Su
 /** บันทึกอีเมลติดต่อ (สถานะยืนยันถูกล้างเองที่ฐาน) แล้วส่งโค้ด 6 หลักไปที่อีเมลนั้นทันที */
 export async function ส่งโค้ดยืนยันอีเมล(admin: SupabaseClient, who: { userId: string; dealerCode: string }, อีเมลที่กรอก: string): Promise<ผลส่งโค้ด> {
   const email = อีเมลที่กรอก.trim().toLowerCase();
-  if (!รูปแบบอีเมล.test(email)) return { ok: false, status: 400, error: "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th" };
+  if (!รูปแบบอีเมล.test(email)) return { ok: false, status: 400, error: "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com" };
   if (เป็นอีเมลเข้าระบบดีลเลอร์(email)) return { ok: false, status: 400, error: "อีเมลนี้เป็นอีเมลเข้าระบบที่ไม่มีกล่องจดหมายจริง — ใช้อีเมลที่ติดต่อได้จริง" };
 
   const { data: เดิม } = await admin.from("contact_email_codes").select("sent_at").eq("user_id", who.userId).maybeSingle();

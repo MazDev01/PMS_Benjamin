@@ -52,7 +52,7 @@ test.beforeAll(async () => {
   const res = await fetch(`${HQ_ORIGIN}/api/admin/users`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${adminTok}` },
-    body: JSON.stringify({ name: `${NS}-HQ`, email: `${NS.toLowerCase()}.hq@benjamin-test.local`, department: "ฝ่ายขาย" }),
+    body: JSON.stringify({ name: `${NS}-HQ`, email: `${NS.toLowerCase()}.hq@benjamin-test.example`, department: "ฝ่ายขาย" }),
   });
   const json = await res.json().catch(() => ({} as Record<string, string>));
   // ต้องดังถ้าเตรียมบัญชีไม่สำเร็จ ไม่งั้นเทสต์จะ "ผ่าน" ทั้งที่ไม่ได้วัดอะไรเลย
@@ -67,7 +67,7 @@ test("[role] บทบาทเดิม HQ_MANAGEMENT / HQ_STAFF สร้า�
   for (const role of ["HQ_MANAGEMENT", "HQ_STAFF"]) {
     const res = await fetch(`${HQ_ORIGIN}/api/admin/users`, {
       method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${adminTok}` },
-      body: JSON.stringify({ name: `${NS}-${role}`, email: `${NS.toLowerCase()}.${role.toLowerCase()}@benjamin-test.local`, role }),
+      body: JSON.stringify({ name: `${NS}-${role}`, email: `${NS.toLowerCase()}.${role.toLowerCase()}@benjamin-test.example`, role }),
     });
     expect(res.status, `API: สร้างบัญชีบทบาท ${role} ต้องถูกปฏิเสธ (ได้ ${res.status})`).toBe(400);
   }

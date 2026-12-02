@@ -8,9 +8,9 @@ export async function run({ call, login, DEALER, HQ }) {
   const d = await login("RYG", HQ);       console.log("    login RYG at HQ app -> " + d.status);
 
   await call("ล็อกอินรหัสผิด", { method: "POST", path: "/api/v1/auth?op=login", as: null,
-    body: { email: "admin@benjamin.com", password: "wrong-xyz" }, expect: [400, 401] });
+    body: { email: "admin@example.test", password: "wrong-xyz" }, expect: [400, 401] });
   await call("ล็อกอินไม่ส่งรหัส", { method: "POST", path: "/api/v1/auth?op=login", as: null,
-    body: { email: "admin@benjamin.com" }, expect: [400, 401] });
+    body: { email: "admin@example.test" }, expect: [400, 401] });
   await call("ล็อกอินชนิดผิด", { method: "POST", path: "/api/v1/auth?op=login", as: null,
     body: { email: 12345, password: [] }, expect: [400, 401] });
   await call("ล็อกอิน body ว่าง", { method: "POST", path: "/api/v1/auth?op=login", as: null,

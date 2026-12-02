@@ -17,7 +17,7 @@ test.setTimeout(180_000);
 test.describe.configure({ mode: "serial" });
 
 const CODE = "ZTR";
-const EMAIL = "zztest-dealer-request@example.co.th";
+const EMAIL = "zztest-dealer-request@example.test";
 const PASSWORD = "ZZtest-Req-2569";
 const admin = createClient(ADMIN_SUPABASE_URL, ADMIN_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 

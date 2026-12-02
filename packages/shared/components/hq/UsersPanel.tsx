@@ -89,7 +89,7 @@ function UserDialog({ initial, onSave, onClose, ปิดไม่ได้เ�
   const [f, setF] = useState<UserForm>(() => {
     if (initial) { const [fn, ...ln] = initial.name.split(" "); return { firstName: fn, lastName: ln.join(" "), email: initial.email, phone: initial.phone, role: initial.role, department: initial.department, tempPassword: "", status: initial.status, avatar: initial.avatar }; }
     // ผู้ใช้ใหม่: บทบาท/แผนก เริ่มที่ "ยังไม่ระบุ" — ห้ามตั้งสิทธิ์ให้เองโดยที่คนเพิ่มไม่ได้เลือก
-    return { firstName: "", lastName: "", email: "", phone: "", role: "SUPER_ADMIN", department: "", tempPassword: genTempPassword("newuser@benjamin.co.th"), status: "active" };
+    return { firstName: "", lastName: "", email: "", phone: "", role: "SUPER_ADMIN", department: "", tempPassword: genTempPassword("newuser@example.com"), status: "active" };
   });
   const fileRef = useRef<HTMLInputElement>(null);
   async function pickAvatar(e: React.ChangeEvent<HTMLInputElement>) {
@@ -114,7 +114,7 @@ function UserDialog({ initial, onSave, onClose, ปิดไม่ได้เ�
       { key: "firstName", label: "ชื่อ", value: f.firstName },
       { key: "email", label: "อีเมล", value: f.email },
     ])) return;
-    if (!อีเมลถูกรูป) { บังคับ.ตั้งผิด("email", "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th"); return; }
+    if (!อีเมลถูกรูป) { บังคับ.ตั้งผิด("email", "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com"); return; }
     onSave({ name: `${f.firstName.trim()} ${f.lastName.trim()}`.trim(), email: f.email.trim(), phone: f.phone.trim(), role: "SUPER_ADMIN", department: f.department, status: f.status, avatar: f.avatar }, initial ? undefined : f.tempPassword); onClose(); };
   const dialogRef = useModalA11y<HTMLDivElement>(onClose);   // Esc ปิด · Tab วนในกล่อง · คืนโฟกัสเดิม
   return (
@@ -144,7 +144,7 @@ function UserDialog({ initial, onSave, onClose, ปิดไม่ได้เ�
           <div className="form-section">ข้อมูลผู้ใช้</div>
           <div><FieldLabel htmlFor="us-first" required>ชื่อ</FieldLabel><input id="us-first" {...บังคับ.ผูก("firstName")} style={{ ...inp, ...บังคับ.ผูก("firstName").style }} value={f.firstName} autoFocus onChange={e => { บังคับ.ล้าง("firstName"); setF({ ...f, firstName: e.target.value }); }} placeholder="ชื่อ" /><FieldError>{บังคับ.ผิด.firstName}</FieldError></div>
           <div><label className="form-label">นามสกุล</label><input style={inp} value={f.lastName} onChange={e => setF({ ...f, lastName: e.target.value })} placeholder="นามสกุล" /></div>
-          <div className="col-full"><FieldLabel htmlFor="us-email" required>อีเมล (ใช้เข้าระบบ)</FieldLabel><input id="us-email" {...บังคับ.ผูก("email")} style={{ ...inp, ...บังคับ.ผูก("email").style }} value={f.email} onChange={e => { บังคับ.ล้าง("email"); setF({ ...f, email: e.target.value }); }} placeholder="name@benjamin.co.th" /><FieldError>{บังคับ.ผิด.email}</FieldError></div>
+          <div className="col-full"><FieldLabel htmlFor="us-email" required>อีเมล (ใช้เข้าระบบ)</FieldLabel><input id="us-email" {...บังคับ.ผูก("email")} style={{ ...inp, ...บังคับ.ผูก("email").style }} value={f.email} onChange={e => { บังคับ.ล้าง("email"); setF({ ...f, email: e.target.value }); }} placeholder="name@example.com" /><FieldError>{บังคับ.ผิด.email}</FieldError></div>
           {!initial && <><div className="col-full"><label className="form-label">รหัสผ่านชั่วคราว</label><input style={{ ...inp, fontFamily: "monospace", fontWeight: 700 }} value={f.tempPassword} onChange={e => setF({ ...f, tempPassword: e.target.value.replace(/\s/g, "") })} /><div style={{ fontSize: "0.66rem", color: MUTED, marginTop: 4 }}>รหัสเข้าระบบครั้งแรก · อย่างน้อย 8 ตัว ห้ามเว้นวรรค · เว้นว่าง = ระบบสุ่มให้<InfoTip label="เปลี่ยนรหัสผ่านภายหลัง">ผู้ใช้เปลี่ยนเองได้ที่หน้าข้อมูลส่วนตัว</InfoTip></div></div></>}
           <div><label className="form-label">เบอร์โทร</label><input style={inp} inputMode="tel" value={f.phone} onChange={e => setF({ ...f, phone: formatPhone(e.target.value) })} placeholder="08x-xxx-xxxx" /></div>
           <div className="form-section">บัญชี</div>

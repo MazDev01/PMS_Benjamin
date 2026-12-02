@@ -12,7 +12,7 @@ import { HQ_ORIGIN, db } from "./funcHelpers";
 test.skip(() => skipReason() !== "", skipReason() || "พร้อมรัน");
 test.setTimeout(120_000);
 
-const EMAIL = "zztest-hq-user-pw@example.co.th";
+const EMAIL = "zztest-hq-user-pw@example.test";
 const PASSWORD = "ZZtest-HQTemp-2569";
 const admin = createClient(ADMIN_SUPABASE_URL, ADMIN_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 

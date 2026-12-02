@@ -662,6 +662,9 @@ export interface QuotationsRepo {
    *  รับ row ที่ "ยังไม่มี id" (DB เป็นคนออกเลขให้) · คืนใบที่บันทึกจริงพร้อมเลขที่
    *  supabase: RPC create_quotation (ออกเลข+insert รวด) · local: max+1 แล้ว insert (เธรดเดียว = atomic) */
   createNumbered(dealer: string, prefix: string | undefined, row: Omit<QuotationMock, "id">): Promise<QuotationMock>;
+  /** เลขที่ใบถัดไปของสาขาที่ล็อกอิน (อ่านอย่างเดียว ไม่จองเลข) — ช่อง "ตัวอย่างเลขที่ถัดไป" ในตั้งค่า (รอบที่ 1 ข้อ 10 · ใบ 0307)
+   *  supabase/api: RPC quote_next_no_preview (ตัวนับเดียวกับ create_quotation) · local: กติกาเดียวกับ createNumbered · ไม่ใช่ดีลเลอร์ = null */
+  nextNumberPreview(dealer: string): Promise<string | null>;
   /** ทำฉบับใหม่ (V2, V3 …) จากใบที่ส่งให้ลูกค้าแล้ว — ใบร่างแถวใหม่ เลขที่เดิมต่อท้าย -Vn (รอบ 3 · ใบ 0228)
    *  มีฉบับใหม่ที่ยังเป็นร่างอยู่แล้ว = คืนใบนั้น · supabase/api: RPC quotation_new_version · local: ทำในเครื่อง */
   newVersion(dealer: string, id: string): Promise<QuotationMock>;

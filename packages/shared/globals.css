@@ -759,10 +759,10 @@ body {
   .hq-leads-row { grid-template-columns: 1fr; }
   .hq-leads-row > div:nth-child(3) { grid-column: auto; }
 }
-@media (max-width: 900px) { .hq-dealer-charts { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .hq-dealer-charts { grid-template-columns: minmax(0, 1fr); } }
 /* HQ ใบเสนอราคาทั้งเครือ: กราฟรายเดือน (กว้าง) คู่ อายุใบที่รอลูกค้าตอบ (เล็ก) — บอสสั่ง 30 ต.ค. 69 */
 .hq-quote-charts { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.25rem; align-items: stretch; margin-bottom: 24px; }
-@media (max-width: 1100px) { .hq-quote-charts { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .hq-quote-charts { grid-template-columns: minmax(0, 1fr); } }
 
 /* ─── HQ · Customer Database ─── */
 .cust-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
@@ -784,10 +784,12 @@ body {
 /* หน้าปฏิทิน (Dealer) — mini-calendar + agenda panel (360px ตายตัว) เดิมไม่ stack เลยที่จอแคบ
    ช่องวันเหลือ ~36px แคบจนเวลานัดหมายแสดงไม่ได้แม้แต่ตัวเดียว (ดูคอมเมนต์ใน calendar/page.tsx) */
 .calendar-layout { display: grid; grid-template-columns: minmax(0,1fr) 360px; gap: 16px; align-items: start; }
-@media (max-width: 900px) { .calendar-layout { grid-template-columns: 1fr; } }
-@media (max-width: 1100px) { .hq-row2a, .hq-row2b { grid-template-columns: 1fr !important; } }
+/* จอแคบคอลัมน์เดียวต้องเป็น minmax(0,1fr) ไม่ใช่ 1fr (รอบที่ 1 ข้อ 6 · 30 พ.ย. 69) — 1fr ขั้นต่ำ = ความกว้างเนื้อใน การ์ดกราฟ/ปฏิทินจึงดันหน้ากว้างเกินจอ
+   (390px: /calendar 454 · /dashboard 447 · /hq/dashboard 423 · /hq/leads 418 · /hq/quotations 538) · ข้อทดสอบ tests/scenario/mobile-no-hscroll.spec.ts */
+@media (max-width: 900px) { .calendar-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .hq-row2a, .hq-row2b { grid-template-columns: minmax(0, 1fr) !important; } }
 @media (max-width: 1280px) { .hq-row3c { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-@media (max-width: 680px)  { .hq-row3c { grid-template-columns: 1fr !important; } }
+@media (max-width: 680px)  { .hq-row3c { grid-template-columns: minmax(0, 1fr) !important; } }
 /* จุดกดบนจอมือถือ/แท็บเล็ตต้องสูงอย่างน้อย 44px (บอสอนุมัติ 22 ต.ค. 69 · ลิงก์ "ดูรายละเอียด" + แถวอันดับในแดชบอร์ด HQ)
    จอกว้างคงความแน่นเดิม — ตารางอันดับ 10 แถวยืดบนเดสก์ท็อปแล้วอ่านยาก */
 @media (max-width: 768px)  { .hq-tap { min-height: 44px; box-sizing: border-box; } }
@@ -1259,6 +1261,12 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
   .card .form-select, .card .form-input, .search-bar {
     width:100% !important; min-width:0 !important; max-width:100% !important;
   }
+  /* แถวตัวกรองที่ค้างใต้แถบบน (nowrap · บอสสั่ง "แถวเดียว" บนคอม) บนมือถือ: ช่องค้นหาเต็มแถว ตัวกรองแถวละ 2 (รอบที่ 1 ข้อ 6 · 30 พ.ย. 69)
+     เดิมทุกช่องอัดแถวเดียว → /hq/pipeline ช่องค้นหาเหลือ 48px ตัวกรองทับ · /hq/quotations ดันหน้ากว้าง 538px */
+  .hq-sticky-filter, .hq-sticky-filter > .card-body { flex-wrap: wrap !important; overflow-x: visible !important; }
+  .hq-sticky-filter .search-bar { flex: 1 1 100% !important; }
+  .hq-sticky-filter > .card-body > :not(.search-bar), .hq-sticky-filter > :not(.search-bar):not(.card-title):not(.card-body) { flex: 1 1 calc(50% - 8px) !important; min-width: 0 !important; }
+  .hq-sticky-filter > div[style*="flex: 1"]:empty { display: none; }
 }
 
 /* ── Mobile nav: hamburger + slide-in drawer (≤768px) ── */
@@ -1389,6 +1397,20 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
 .row-panel .panel-stats > [data-span="3"], .row-panel-stats > [data-span="3"] { grid-column: span 3; }
 .row-panel .panel-stats > [data-span="6"], .row-panel-stats > [data-span="6"] { grid-column: span 6; }
 @media (max-width: 520px) { .row-panel .panel-stats > *, .row-panel-stats > * { grid-column: span 6 !important; } }
+/* หัวหน้าต่างรายละเอียดบนมือถือ (รอบที่ 1 ข้อ 5 · 30 พ.ย. 69): หัวแบบ [ชื่อ | กลุ่มปุ่ม] แถวเดียว (flex-wrap: nowrap ในหน้า)
+   กลุ่มปุ่มไม่หด → ชื่อถูกบีบเหลือบรรทัดละตัวอักษร ปุ่มปิดหลุดขอบจอ (ใบเสนอราคา · ใบค่าแฟรนไชส์ · ผู้สนใจ · ลูกค้า · ลูกค้าเป้าหมาย)
+   จอ ≤ 640: กลุ่มปุ่มขึ้นแถวบน ชิดขวา (ปุ่มปิดมุมขวาบนเสมอ · ปุ่มเยอะตัดบรรทัด) · ชื่อเต็มความกว้างแถวล่าง
+   เฉพาะหัวที่มี 2 กล่อง div (ชื่อ + กลุ่มปุ่ม) — หัวของ RowPanel ตัวกลาง (ชื่อ + ปุ่มปิด · ปุ่มอยู่แถวใต้ชื่อแล้ว) ไม่เข้าเงื่อนไข */
+@media (max-width: 640px) {
+  /* ชื่อซ้าย · กลุ่มปุ่มขวา แถวเดียวเหมือนเดิม แต่กลุ่มปุ่มหดได้ (กว้างไม่เกิน 55%) และตัดบรรทัดแบบ wrap-reverse = แถวสุดท้าย (มีปุ่มปิด) อยู่บนสุด
+     → ปุ่มปิดมุมขวาบนเสมอ · ชื่อเหลือ ≥ 45% ไม่ถูกบีบ · ข้อมูลไม่ทับกล่องปุ่ม (panel-head-close.spec)
+     เดิม (60dc5915): กลุ่มปุ่มเต็มแถวบน ชื่อแถวล่าง → กล่องปุ่มเริ่มขอบซ้าย ข้อมูลหัวแผงลูกค้า/ลีด "ทับปุ่ม" (รอบตรวจ deploy42 1 ธ.ค. 69) */
+  [data-panel-head]:has(> div + div) { flex-wrap: nowrap !important; align-items: flex-start !important; }
+  [data-panel-head]:has(> div + div) > div:first-child { flex: 1 1 auto !important; min-width: 0; }
+  [data-panel-head]:has(> div + div) > div:last-child { flex: 0 1 auto !important; max-width: 55%; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; gap: 6px; min-width: 0; }
+  /* ข้อมูลลูกค้า (แผงลูกค้าดีลเลอร์) 2 คอลัมน์ → คอลัมน์เดียว · เดิมที่ 390px ค่าถูกตัด (ที่อยู่ · จังหวัด · ผู้รับผิดชอบ) */
+  .cust-info-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
 
 /* Centered modal pop-in */
 /* .modal-pop = สำหรับโมดัลที่จัดกลางด้วย top:50%/left:50% + translate(-50%,-50%) เท่านั้น
@@ -1477,7 +1499,7 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
 .dash-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
 .dash-cards > div { padding: 18px 16px !important; }
 @media (max-width: 1100px) { .dash-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px)  { .dash-cards { grid-template-columns: 1fr; } }
+@media (max-width: 640px)  { .dash-cards { grid-template-columns: minmax(0, 1fr); } }
 
 /* แถวกราฟ 3 ใบ — สูงเท่ากัน (stretch) · ใบสถานะดีลกว้างพอให้ donut + คำอธิบายอยู่แถวเดียว */
 .dash-charts { display: grid; grid-template-columns: 1fr 1fr 1.12fr; gap: 16px; align-items: stretch; }
@@ -1488,7 +1510,7 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
 /* แถวกราฟใหญ่ 2 ใบ — ยอดขายรายเดือน / ลูกค้าเป้าหมายเทียบใบเสนอราคา (อ่านง่ายกว่าเบียด 3 ใบ) */
 .dash-charts-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: stretch; }
 .dash-charts-2 > div { display: flex; flex-direction: column; }
-@media (max-width: 900px) { .dash-charts-2 { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dash-charts-2 { grid-template-columns: minmax(0, 1fr); } }
 
 /* ── แดชบอร์ดดีลเลอร์ — การ์ด/แถวที่กดได้ ──
    .dash-tile = ทั้งใบเป็นปุ่ม (ยกขึ้นตอนชี้) · .dash-row = แถวในรายการ (ไฮไลต์ตอนชี้) */

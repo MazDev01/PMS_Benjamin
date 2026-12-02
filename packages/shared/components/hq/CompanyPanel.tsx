@@ -152,7 +152,7 @@ export function CompanyPanel({ embedded }: { embedded?: boolean } = {}) {
             </div>
             <div>
               <label className="form-label">อีเมล</label>
-              <input className="form-input" value={form.email} onChange={e => set("email", e.target.value)} placeholder="info@example.co.th" />
+              <input className="form-input" value={form.email} onChange={e => set("email", e.target.value)} placeholder="info@example.test" />
             </div>
             <div className="col-full">
               <label className="form-label">เว็บไซต์</label>

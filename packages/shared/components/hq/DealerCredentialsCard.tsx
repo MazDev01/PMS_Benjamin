@@ -21,7 +21,7 @@ import { useRole } from "@pms/shared/context/RoleContext";
 import { ยืนยัน, แจ้งพลาด, แจ้งสำเร็จ } from "@pms/shared/components/ui/ConfirmToast";
 import { account, notifications as notificationsRepo } from "@pms/shared/lib/data";
 import type { NotifyRecipient } from "@pms/shared/lib/data/types";
-import { อีเมลเข้าระบบของสาขา } from "@pms/shared/lib/dealerLogin";
+import { อีเมลเข้าระบบของสาขา, ชื่อผู้ใช้ของบัญชี } from "@pms/shared/lib/dealerLogin";
 
 /** ช่องคัดลอกค่า (ปิดบังได้) — ใช้ทั้งที่นี่และตอนสร้างดีลเลอร์ใหม่ */
 export function CopyField({ label, value, secret = false, defaultShown = false }: {
@@ -176,8 +176,8 @@ export function DealerCredentialsCard({ dealer }: { dealer: DealerRow }) {
 
   // จัดการบัญชีดีลเลอร์ได้เฉพาะผู้มีสิทธิ์ — ผู้ใช้ HQ ระดับปฏิบัติงานไม่ควรเห็นรหัสของสาขา
   // ชื่อผู้ใช้ที่ดีลเลอร์พิมพ์ที่หน้าเข้าระบบ: รหัสสาขา (บัญชีที่ระบบสร้างให้) · เปลี่ยนอีเมลไปแล้ว = อีเมลนั้น
-  const ใช้รหัสสาขาได้ = email !== "—" && email.toLowerCase() === อีเมลเข้าระบบของสาขา(dealer.code);
-  const ชื่อผู้ใช้ = email === "—" ? "—" : ใช้รหัสสาขาได้ ? dealer.code : email;
+  const ชื่อผู้ใช้ = ชื่อผู้ใช้ของบัญชี(dealer.code, email);
+  const ใช้รหัสสาขาได้ = ชื่อผู้ใช้ !== "—" && !ชื่อผู้ใช้.includes("@");
 
   if (!can("dealers:manage")) return null;
 
@@ -187,7 +187,7 @@ export function DealerCredentialsCard({ dealer }: { dealer: DealerRow }) {
     const อีเมล = แก้บัญชี.email.trim();
     const รหัส = แก้บัญชี.password;
     if (!อีเมล && !รหัส) { setผิดพลาด("กรอกอีเมลใหม่หรือรหัสผ่านใหม่อย่างน้อยหนึ่งอย่าง"); return; }
-    if (อีเมล && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมล)) { setผิดพลาด("รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th"); return; }
+    if (อีเมล && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมล)) { setผิดพลาด("รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com"); return; }
     if (รหัส && รหัส.length < 8) { setผิดพลาด("รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร"); return; }
     if (!REAL_BACKEND) { setผิดพลาด("โหมดข้อมูลตัวอย่างไม่รองรับการแก้บัญชีเข้าระบบ"); return; }
     setResetting(true);

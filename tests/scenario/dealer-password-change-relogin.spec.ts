@@ -20,7 +20,7 @@ test.skip(() => skipReason() !== "", skipReason() || "พร้อมรัน")
 test.setTimeout(180_000);
 
 const CODE = "ZTP";
-const EMAIL = "zztest-pw-relogin@example.co.th";
+const EMAIL = "zztest-pw-relogin@example.test";
 const PASSWORD = "ZZtest-Pass-2569";
 const รหัสใหม่ = "ZZtest-Pass-9999";
 const admin = createClient(ADMIN_SUPABASE_URL, ADMIN_SERVICE_ROLE_KEY, { auth: { persistSession: false } });

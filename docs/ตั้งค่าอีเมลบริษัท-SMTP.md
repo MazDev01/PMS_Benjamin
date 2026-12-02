@@ -50,7 +50,7 @@
 | Host | `smtp.gmail.com` |
 | Port number | `465` |
 | Minimum interval between emails | `60` (วินาที) |
-| Username | อีเมล Gmail เต็ม ๆ เช่น `xxxx@gmail.com` |
+| Username | อีเมล Gmail เต็ม ๆ เช่น `xxxx@other.example` |
 | Password | รหัสแอป 16 ตัวจากขั้นที่ 1 (ลบช่องว่างแล้ว) |
 
 4. กด **Save**

@@ -84,12 +84,12 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<key> HQ_EMAIL=<อีเ�
 - `seed.mjs` = 10 สาขา + auth users + profiles (role/dealer_code) + บัญชี HQ
 - `seed-catalog.mjs` = ราคากลาง master catalog
 
-> ⚠️ seed เคยสร้างบัญชีผู้ดูแลตั้งต้น `admin@benjamin.com` ด้วยรหัสอ่อน (สำหรับ bootstrap เท่านั้น · 15 ต.ค. 69 เอารหัสออกจากโค้ด/คู่มือแล้ว)
+> ⚠️ seed เคยสร้างบัญชีผู้ดูแลตั้งต้น `admin@example.test` ด้วยรหัสอ่อน (สำหรับ bootstrap เท่านั้น · 15 ต.ค. 69 เอารหัสออกจากโค้ด/คู่มือแล้ว)
 > หลัง go-live ให้เข้าไปเปลี่ยนรหัส หรือสร้าง SUPER_ADMIN ตัวจริงที่หน้า `/hq/users` แล้วลบบัญชี bootstrap ทิ้ง
 
 ## 7) ยืนยันว่าใช้งานได้จริง (end-to-end)
 1. **การเชื่อมต่อ:** เรียก `checkConnection()` จาก `@pms/shared/lib/data/supabase/client` → ต้องได้ `{ ok: true }`
-2. **RLS/hook:** ล็อกอินเป็นตัวแทน (เช่น `sales@cmsteelbuild.co.th`) → เห็นเฉพาะข้อมูลสาขาตัวเอง · ล็อกอิน HQ → เห็นทั้งเครือ
+2. **RLS/hook:** ล็อกอินเป็นตัวแทน (เช่น `sales@cmsteelbuild.example`) → เห็นเฉพาะข้อมูลสาขาตัวเอง · ล็อกอิน HQ → เห็นทั้งเครือ
    (ถ้าเห็นว่าง/ไม่เห็นข้อมูลตัวเอง = hook ขั้น 3 ยังไม่เปิด)
 3. **service_role (จุดที่เพิ่งเปิด):** ล็อกอินเป็น SUPER_ADMIN → `/hq/users` → กด "เพิ่มผู้ใช้งาน HQ"
    - **ผ่าน:** สร้างได้ + เด้ง modal โชว์อีเมล/รหัสผ่านครั้งเดียว → ผู้ใช้ใหม่ล็อกอินได้จริง
@@ -111,12 +111,12 @@ SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=<key> HQ_EMAIL=<อีเ�
 ## สถานะจริง (ตรวจ read-only บนโปรเจกต์ `yhhhcrvhkforwsagojho` — 27 ก.ค. 69)
 - [x] ขั้น 2 — **migrations รันแล้ว** (ทุกตารางมีครบ: profiles/dealers/quotations/leads/master_catalog/audit_log/appointments)
 - [x] ขั้น 3 — **access-token hook เปิดอยู่** (JWT มี claim `user_role`/`dealer_code` · RLS ทำงาน: HQ เห็นทั้งเครือ, anon เห็น 0)
-- [x] ขั้น 6 — **seed รันแล้ว** (dealers=10 · profiles=12 · master_catalog=6 · ล็อกอิน `admin@benjamin.com` ได้)
+- [x] ขั้น 6 — **seed รันแล้ว** (dealers=10 · profiles=12 · master_catalog=6 · ล็อกอิน `admin@example.test` ได้)
 - [~] ขั้น 4 — **buckets: ยืนยันไม่ได้ด้วย anon key** (listBuckets ต้อง service_role) แต่มีเทสต์ Storage ที่ผ่านแล้ว (commit `1c2d2fb`) → `dealer-files` มีจริง · ตรวจ `catalog-images`/`avatars` ใน Dashboard ให้ชัวร์
 - [x] ขั้น 5.2 — **`SUPABASE_SERVICE_ROLE_KEY` ใส่ให้ HQ server (dev) แล้ว** · ⚠️ deploy: ยังต้องตั้ง env var เดียวกันบน Vercel ของแอป HQ แยกอีกที
 - [x] ขั้น 7.3 — **ยืนยัน E2E ผ่านแล้ว** (27 ก.ค. 69): POST/DELETE `/api/admin/users` บน dev(3002)+production — สร้าง user → บัญชีล็อกอินได้จริง (hook ใส่บทบาทถูก) → อีเมลซ้ำ/ไม่มี JWT/ลบตัวเอง ถูกปฏิเสธ → ลบแล้วล็อกอินไม่ได้อีก · ไม่มี user ทดสอบค้าง
 
-> ⚠️ บัญชี bootstrap `admin@benjamin.com` — 15 ต.ค. 69 บอสเปลี่ยนรหัสบนระบบจริง (ตรวจซ้ำได้ด้วย scripts/check-prod-admin-password.mjs)
+> ⚠️ บัญชี bootstrap `admin@example.test` — 15 ต.ค. 69 บอสเปลี่ยนรหัสบนระบบจริง (ตรวจซ้ำได้ด้วย scripts/check-prod-admin-password.mjs)
 
 โค้ดฝั่งแอปพร้อมหมดแล้ว (route/adapter/hook migration/seed script อยู่ครบใน repo)
 

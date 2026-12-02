@@ -44,8 +44,8 @@ describe("เข้าระบบโหมดตัวอย่าง ใช้
   it("เปลี่ยนอีเมลแล้ว: อีเมลใหม่เข้าได้ · อีเมลเดิมเข้าไม่ได้", async () => {
     const r = authenticate(ดีลเลอร์ในตัว.email, DEMO_PASSWORD);
     const code = r.ok ? r.session.dealerCode : "";
-    await accountLocal.change({ dealerCode: code, currentPassword: DEMO_PASSWORD, email: "zzdemo-new@example.co.th" });
-    const ใหม่ = authenticate("zzdemo-new@example.co.th", DEMO_PASSWORD);
+    await accountLocal.change({ dealerCode: code, currentPassword: DEMO_PASSWORD, email: "zzdemo-new@example.test" });
+    const ใหม่ = authenticate("zzdemo-new@example.test", DEMO_PASSWORD);
     expect(ใหม่.ok, "อีเมลใหม่ต้องเข้าได้").toBe(true);
     expect(ใหม่.ok && ใหม่.session.dealerCode).toBe(code);
     expect(authenticate(ดีลเลอร์ในตัว.email, DEMO_PASSWORD).ok, "อีเมลเดิมต้องเข้าไม่ได้แล้ว").toBe(false);

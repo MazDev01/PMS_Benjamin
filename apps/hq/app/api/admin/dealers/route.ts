@@ -75,8 +75,17 @@ export const POST = withErrors("create-dealer", async (req: NextRequest) => {
   const body = (await req.json().catch(() => null)) as null | {
     code?: string; name?: string; province?: string; region?: string; revenueTarget?: number;
     email?: string; password?: string; prospectId?: number; provinces?: unknown;
+    address?: string; taxId?: string;
   };
   if (!body) return bad(400, "ข้อมูลที่ส่งมาไม่ครบ — โหลดหน้าใหม่แล้วลองอีกครั้ง");
+  // ข้อมูลบริษัทของสาขา (หัวใบเสนอราคา) ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14 · บอสสั่ง 30 พ.ย. 69) — หน้าจอบังคับกรอก
+  //   ที่นี่ตรวจรูปแบบเมื่อส่งมา · ไม่ส่ง = ดีลเลอร์กรอกเองภายหลังเหมือนเดิม (กฎ print-needs-company กันส่ง/พิมพ์ใบที่ฐานอยู่แล้ว · ใบ 0247)
+  const ที่อยู่ = String(body.address ?? "").trim();
+  const เลขภาษี = String(body.taxId ?? "").trim();
+  if (ที่อยู่.length > 500) return bad(400, "ที่อยู่บริษัทยาวเกิน 500 ตัวอักษร");
+  if (เลขภาษี && เลขภาษี !== "-" && !/^\d{13}$/.test(เลขภาษี.replace(/-/g, ""))) {
+    return bad(400, "เลขประจำตัวผู้เสียภาษีต้องเป็นตัวเลข 13 หลัก (ไม่มี ใส่ -)");
+  }
   const code = String(body.code ?? "").trim().toUpperCase();
   const name = String(body.name ?? "").trim();
   const province = String(body.province ?? "").trim();
@@ -166,7 +175,7 @@ export const POST = withErrors("create-dealer", async (req: NextRequest) => {
   }
   // ── อีเมล/รหัสผ่าน: HQ กรอกเองได้ (บอสสั่ง 20 ส.ค. 69) · ไม่กรอก = ระบบตั้งให้เหมือนเดิม ──
   //
-  // ทำไมต้องให้กรอกเอง: สาขาจริงใช้อีเมลธุรกิจของตัวเอง (เช่น sales@cmsteelbuild.co.th)
+  // ทำไมต้องให้กรอกเอง: สาขาจริงใช้อีเมลธุรกิจของตัวเอง (เช่น sales@cmsteelbuild.example)
   //   อีเมลที่ระบบประกอบจากรหัสสาขาไม่มีอยู่จริง — รับอีเมลยืนยัน/ลืมรหัสผ่านไม่ได้เลย
   //
   // ⚠️ ต้องตรวจที่เซิร์ฟเวอร์เสมอ ห้ามเชื่อว่าหน้าจอตรวจมาแล้ว (ใครยิง route ตรงก็ถึง)
@@ -174,7 +183,7 @@ export const POST = withErrors("create-dealer", async (req: NextRequest) => {
   const อีเมลที่กรอก = String(body.email ?? "").trim().toLowerCase();
   const รหัสที่กรอก = String(body.password ?? "");
   if (อีเมลที่กรอก && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมลที่กรอก)) {
-    return bad(400, "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th");
+    return bad(400, "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com");
   }
   // กติการหัสผ่านชุดเดียวทั้งระบบ (ยาว ≥ 8 · ห้ามช่องว่าง) — ดู passwordRule.ts
   const ผิดกติกา = รหัสที่กรอก ? ตรวจรหัสผ่านใหม่(รหัสที่กรอก) : null;
@@ -223,8 +232,9 @@ export const POST = withErrors("create-dealer", async (req: NextRequest) => {
     //   เดิมช่อง "ชื่อบริษัท" ของสาขาว่างเอาไว้ → หัวเอกสาร/แถบบน/เมนูซ้ายเลยตกไปขึ้น "รหัสสาขา"
     //   จนกว่าสาขาจะไปกรอกเอง — ชื่อใน HQ กับที่สาขาเห็นจึงไม่ตรงกัน (ผู้ใช้แจ้ง)
     //   ⚙️ เป็นแค่ "ค่าตั้งต้น" — สาขาแก้ทีหลังได้ตามปกติที่หน้าตั้งค่า และจะไม่ทับของสาขาที่เคยตั้งไว้ (onConflict do nothing)
+    //   + ที่อยู่ · เลขผู้เสียภาษี ที่ HQ กรอกตอนตั้ง (รอบที่ 1 ข้อ 14) — ไม่กรอก = ไม่ใส่ช่อง (ห้ามเก็บค่าว่างหลอกว่ากรอกแล้ว)
     const { error: setErr } = await admin.from("dealer_settings")
-      .insert({ dealer_code: code, issuer: { company: name } });
+      .insert({ dealer_code: code, issuer: { company: name, ...(ที่อยู่ ? { address: ที่อยู่ } : {}), ...(เลขภาษี ? { taxId: เลขภาษี } : {}) } });
     // ล้มตรงนี้ไม่ควรทำให้การสร้างสาขาล้มทั้งหมด — แต่ห้ามเงียบ ต้องมีร่องรอยให้ตามได้
     if (setErr && setErr.code !== "23505") console.error(`[create-dealer] ตั้งชื่อบริษัทตั้งต้นของสาขา ${code} ไม่สำเร็จ`, setErr);
   } catch (e) {
@@ -356,7 +366,7 @@ export const PATCH = withErrors("reset-dealer-pw", async (req: NextRequest) => {
   const แก้ = (await req.json().catch(() => null)) as null | { email?: string; password?: string };
   const อีเมลใหม่ = String(แก้?.email ?? "").trim().toLowerCase();
   const รหัสที่กรอก = String(แก้?.password ?? "");
-  if (อีเมลใหม่ && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมลใหม่)) return bad(400, "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th");
+  if (อีเมลใหม่ && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(อีเมลใหม่)) return bad(400, "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com");
   const ผิดกติกา = รหัสที่กรอก ? ตรวจรหัสผ่านใหม่(รหัสที่กรอก) : null;
   if (ผิดกติกา) return bad(400, ผิดกติกา);
 

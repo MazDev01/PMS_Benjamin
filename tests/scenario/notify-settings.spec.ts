@@ -94,7 +94,7 @@ test("[ui·hq] ตั้งค่า › การแจ้งเตือน: �
   // ตรวจรูปแบบทันที (ยังไม่บันทึก)
   await ช่อง.fill("ไม่ใช่อีเมล");
   await page.getByRole("button", { name: "เพิ่มอีเมล" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com" })).toBeVisible();
   await ช่อง.fill(อีเมล1);
   await page.getByRole("button", { name: "เพิ่มอีเมล" }).click();
   await expect(รายการ.locator(`[data-recipient="${อีเมล1}"]`)).toBeVisible();

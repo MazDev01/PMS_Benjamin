@@ -25,7 +25,7 @@ test("[func·dealer] บันทึกนัดหมาย → ระบบต
   const { error: insErr } = await admin.from("leads").insert({
     id: ID, num_id: NUM, dealer_code: "RYG", name: "ZZTEST-APPT2 ติ๊กงานนัดหมาย",
     company: "ZZTEST-APPT2 ติ๊กงานนัดหมาย", contact: "คุณทดสอบ", phone: "000-000-9063",
-    email: "appt2@example.co.th", province: "ระยอง", product: "โรงงาน", category: "โรงงาน",
+    email: "appt2@example.test", province: "ระยอง", product: "โรงงาน", category: "โรงงาน",
     status: "BULLET", value: "1000000", area: "300", assigned: "ทดสอบระบบ", source: "โทรเข้า",
   });
   expect(insErr, `สร้างลูกค้าเป้าหมายสำหรับทดสอบไม่สำเร็จ: ${insErr?.message}`).toBeNull();

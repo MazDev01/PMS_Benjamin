@@ -234,6 +234,12 @@ export const quotesGET = handler("quotations.list", async (req, sb) => {
     if (error) return dbFail("quotations.salesperson", error);
     return ok((data as string | null) ?? null);
   }
+  if (o === "next-no") {
+    // เลขที่ใบถัดไปของสาขาที่ล็อกอิน (ใบ 0307 · อ่านอย่างเดียว ไม่จองเลข) — ฐานหาสาขาจากใบผ่านเอง ไม่รับสาขาจากคำขอ
+    const { data, error } = await sb.rpc("quote_next_no_preview");
+    if (error) return dbFail("quotations.nextNumberPreview", error);
+    return ok((data as string | null) ?? null);
+  }
   if (o === "for-customer") {
     const dealer = str({ max: 20 })(qp(req, "dealer"), "dealer");
     const cid = num({ int: true, min: 0 })(qp(req, "customerId"), "customerId");

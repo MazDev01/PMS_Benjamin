@@ -60,6 +60,14 @@ function เลขขั้นโหมดตัวอย่าง(l: LeadRow): 
     .some(q => (q.dealerCode ?? DEFAULT_DEALER_CODE) === สาขา && q.dealId === l.numId && q.status === "draft");
   return เลขขั้นของลีด(l.status, มีใบร่าง);
 }
+/** ปีตามเวลาไทย (เลขที่ใบเริ่มใหม่ทุกปี · ใบ 0307 ใช้ Asia/Bangkok เหมือนกัน) */
+const ปีไทย = (): number => Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Bangkok", year: "numeric" }).format(new Date()));
+/** เลขสูงสุดของใบสาขานี้ในปีนี้ (Q-{สาขา}-{ปี}-{เลข}[-Vn]) · ไม่มี = 0 */
+function เลขสูงสุดของปี(list: QuotationMock[], dealer: string): number {
+  const หัว = `-${dealer}-${ปีไทย()}-`;
+  return Math.max(0, ...list.filter(q => (q.dealerCode ?? DEFAULT_DEALER_CODE) === dealer && q.id.includes(หัว))
+    .map(q => Number(q.id.slice(q.id.indexOf(หัว) + หัว.length).split("-")[0]) || 0));
+}
 const HQ_COMPANY_KEY = "hq_company_profile";
 const OPTION_LISTS_KEY = "pms_option_lists";   // รายการกลาง (ใบ 0296) — โหมดตัวอย่างเก็บในเครื่อง
 const NOTES_KEY = "customer_notes_v1";
@@ -579,7 +587,7 @@ export const LocalAdapter: DataAdapter = {
       const demo: SystemUser[] = Object.entries(sessions)
         .filter(([, v]) => !v.dealerCode)
         .map(([key, v]) => ({
-          id: `demo-${key}`, name: v.name, email: "admin@benjamin.com", phone: "",
+          id: `demo-${key}`, name: v.name, email: "admin@example.test", phone: "",
           role: v.role, department: แผนกของบทบาท[v.role] ?? "", dealerCode: "",
           status: "active" as const, createdAt: "1 ม.ค. 2569", avatar: undefined,
         }));
@@ -1215,12 +1223,17 @@ export const LocalAdapter: DataAdapter = {
     // ออกเลข + insert (เธรดเดียวในเบราว์เซอร์ = atomic โดยธรรมชาติ ไม่มีเลขหาย)
     // รูปแบบ Q-{DealerCode}-{Year}-{Running} — ตัวนับนับแยกต่อสาขา (mirror ตัวนับต่อสาขาฝั่ง Supabase)
     // เดิมนับจากเลขสูงสุดที่เห็น "รวมทุกสาขา" ในเครื่อง — โหมด local ก็ต้องแยกสาขาเหมือนโหมดจริง (พบจากผลตรวจสอบ 31 ก.ค. 69)
+    // เลขถัดไปแบบอ่านอย่างเดียว — สูตรเดียวกับ createNumbered ข้างล่าง (ใบ 0307 ฝั่งฐาน)
+    nextNumberPreview: (dealer) => {
+      if (!dealer || dealer === "HQ") return ok(null);
+      const list = readKey<QuotationMock[]>(SALES.quotations, quoteSeed);
+      return ok(`Q-${dealer}-${ปีไทย()}-${String(เลขสูงสุดของปี(list, dealer) + 1).padStart(4, "0")}`);
+    },
+    // เลขเริ่ม 0001 ใหม่ทุกปี · ปีตามเวลาไทย (ใบ 0307 ฝั่งฐาน · บอสสั่ง 30 พ.ย. 69)
     createNumbered: (dealer, prefix, row) => {
       const list = readKey<QuotationMock[]>(SALES.quotations, quoteSeed);
-      const mine = list.filter((q) => (q.dealerCode ?? DEFAULT_DEALER_CODE) === dealer);
-      const nums = mine.map((q) => { const m = q.id.match(/(\d+)\s*$/); return m ? parseInt(m[1]) : 0; });
-      const year = String(new Date().getFullYear());
-      const id = `${prefix || "Q-"}${dealer}-${year}-${String(Math.max(0, ...nums) + 1).padStart(4, "0")}`;
+      const year = String(ปีไทย());
+      const id = `${prefix || "Q-"}${dealer}-${year}-${String(เลขสูงสุดของปี(list, dealer) + 1).padStart(4, "0")}`;
       const created = { ...row, id, dealerCode: dealer } as QuotationMock;
       writeKey(SALES.quotations, [created, ...list]);
       return ok(created);

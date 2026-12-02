@@ -76,7 +76,7 @@ export const POST = withErrors("create-user", async (req: NextRequest) => {
   const status = body.status === "inactive" ? "inactive" : "active";
   const avatar = typeof body.avatar === "string" ? body.avatar : "";
   if (!name) return bad(400, "ต้องระบุชื่อ");
-  if (!/^\S+@\S+\.\S+$/.test(email)) return bad(400, "รูปแบบอีเมลไม่ถูกต้อง เช่น name@benjamin.co.th");
+  if (!/^\S+@\S+\.\S+$/.test(email)) return bad(400, "รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com");
   if (role !== "SUPER_ADMIN") return bad(400, "บทบาทไม่ถูกต้อง — ผู้ใช้สำนักงานใหญ่มีบทบาทเดียว (สำนักงานใหญ่)");
   // ตั้งบัญชีใหม่เป็น SUPER_ADMIN ได้เฉพาะผู้เรียกที่เป็น SUPER_ADMIN เอง — กันผู้บริหาร HQ
   // (ก็มีสิทธิ์ users:manage เหมือนกัน) ยกระดับบัญชีขึ้นไปเทียบเท่า/เหนือกว่าตัวเอง

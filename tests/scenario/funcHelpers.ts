@@ -291,6 +291,8 @@ const พื้นที่ของสาขาทดสอบ: Record<string, 
 export async function เปิดฟอร์มตั้งดีลเลอร์(page: Page, code: string, name: string, region = "ตะวันออก") {
   const ตั้ง = await เปิดกล่องตั้งดีลเลอร์(page, code);
   await ตั้ง.locator("#cv-code").fill(code);
+  await ตั้ง.locator("#cv-address").fill("ZZTEST ที่อยู่บริษัททดสอบ");   // ถามตั้งแต่ตอนตั้ง (รอบที่ 1 ข้อ 14)
+  await ตั้ง.locator("#cv-taxid").fill("-");
   await ตั้ง.locator("#cv-name").fill(name);
   await ตั้ง.locator("#cv-region").selectOption(region);
   const พื้นที่ = พื้นที่ของสาขาทดสอบ[code];

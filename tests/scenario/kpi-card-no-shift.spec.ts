@@ -55,3 +55,45 @@ for (const [role, path] of [
     expect(Math.abs(หลัง.ถัดไปบน - ก่อน.ถัดไปบน), `สิ่งที่อยู่ข้างล่างไม่เลื่อน (ก่อน ${ก่อน.ถัดไปบน.toFixed(1)} · หลัง ${หลัง.ถัดไปบน.toFixed(1)} px)`).toBeLessThan(1);
   });
 }
+
+// ── หน้าหลัก HQ: แถว "วันนี้ต้องทำ" ตอนโหลดต้องสูงเท่าตอนมีข้อมูล (รอบที่ 1 ข้อ 12 · 30 พ.ย. 69 · ต่อจากงานการ์ด) ──
+//   ผลทดลองใช้ (ui/ix/kpi_early_* vs kpi_late_*): "กำลังโหลด…" บรรทัดเดียวแล้วขยายเป็นกล่อง → แถวการ์ดเลื่อนลง 22px คอม / 128px มือถือ
+//   กั้นคำขอข้อมูลหน้าหลัก (metrics?k=hqDashboard · ทั้งแถววันนี้ต้องทำและการ์ด) → วัดตำแหน่งแถวการ์ด → ปล่อย → วัดซ้ำ
+//   ข้อมูลตั้งต้นมีคำขอค้าง/ใบค้างชำระ (กล่องวันนี้ต้องทำขึ้นทั้งสองกล่อง) — ตรวจแค่ตำแหน่ง ไม่อ่านตัวเลข
+//   ตกบนโค้ดเดิม: แถวการ์ดเลื่อน ≥ 20px หลังโหลด
+for (const [ชื่อจอ, จอ] of [["คอม", { width: 1280, height: 720 }], ["มือถือ", { width: 390, height: 844 }]] as const) {
+  test(`[ui·hq] /hq/dashboard (${ชื่อจอ}): แถววันนี้ต้องทำตอนโหลดสูงเท่าตอนมีข้อมูล · แถวการ์ดไม่เลื่อน`, async ({ page }) => {
+    await page.setViewportSize(จอ);
+    const ค้าง: Route[] = [];
+    let ปล่อยแล้ว = false;
+    // สถานะข้อมูลต้องแน่นอน: ข้อนี้วัดกรณี "มีงานค้าง" (กล่อง 2 กล่อง · แบบที่บอสเห็นเลื่อน) — ข้อมูลร่วมของฐานทดสอบอาจไม่มีงานค้าง
+    //   ณ ตอนรัน (รอบ 1 ธ.ค. 69: ข้ออื่นปิดคำขอไปแล้ว → "ไม่มีงานค้าง" เตี้ยกว่ากล่อง → วัดผิดกรณี) จึงตั้งตัวเลขงานค้างในคำตอบให้ไม่เป็น 0
+    const มีงานค้าง = (x: unknown): unknown => {
+      if (Array.isArray(x)) return x.map(มีงานค้าง);
+      if (!x || typeof x !== "object") return x;
+      const o = Object.fromEntries(Object.entries(x as Record<string, unknown>).map(([k, v]) => [k, มีงานค้าง(v)]));
+      for (const k of ["requestsOpen", "requests_open"]) if (k in o) o[k] = 3;
+      for (const k of ["franchiseOverdue", "franchise_overdue"]) if (o[k] && typeof o[k] === "object") o[k] = { ...(o[k] as object), count: 1, amount: 1000 };
+      return o;
+    };
+    const ส่งแบบมีงานค้าง = async (r: Route) => {
+      const res = await r.fetch();
+      await r.fulfill({ response: res, json: มีงานค้าง(await res.json()) });
+    };
+    await page.route(/\/api\/v1\/metrics\?k=hqDashboard/, r => { if (ปล่อยแล้ว) return ส่งแบบมีงานค้าง(r); ค้าง.push(r); });
+    await open(page, "hq", "/hq/dashboard");
+    const วันนี้ = page.locator("[aria-label='วันนี้ต้องทำ']");
+    await expect(วันนี้.locator("[data-testid='today-requests'][data-loading='1']"), "แถววันนี้ต้องทำอยู่สถานะกำลังโหลด").toBeVisible({ timeout: 30_000 });
+    await expect.poll(() => ค้าง.length, { message: "คำขอข้อมูลหน้าหลักถูกกั้นไว้" }).toBeGreaterThan(0);
+    const บนการ์ด = () => page.locator("[data-kpi-row]").first().evaluate(e => e.getBoundingClientRect().top + window.scrollY);
+    const ก่อน = await บนการ์ด();
+
+    ปล่อยแล้ว = true;
+    for (const r of ค้าง.splice(0)) await ส่งแบบมีงานค้าง(r);
+    await expect(วันนี้.locator("[data-loading='1']"), "โหลดเสร็จ").toHaveCount(0, { timeout: 30_000 });
+    await expect(วันนี้.getByTestId("today-requests"), "กรณีมีงานค้าง: กล่องคำขอขึ้น").toBeVisible();
+    await expect(วันนี้.getByTestId("today-franchise"), "กรณีมีงานค้าง: กล่องใบค่าแฟรนไชส์ขึ้น").toBeVisible();
+    const หลัง = await บนการ์ด();
+    expect(Math.abs(หลัง - ก่อน), `แถวการ์ดไม่เลื่อน (ก่อน ${ก่อน.toFixed(1)} · หลัง ${หลัง.toFixed(1)} px)`).toBeLessThan(1);
+  });
+}

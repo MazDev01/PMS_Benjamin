@@ -16,7 +16,7 @@ test.skip(() => skipReason() !== "", skipReason() || "พร้อมรัน")
 test.setTimeout(180_000);
 
 const CODE = "ZTR";
-const EMAIL = "zztest-reveal@example.co.th";
+const EMAIL = "zztest-reveal@example.test";
 const PASSWORD = "ZZtest-Reveal-2569";
 const admin = createClient(ADMIN_SUPABASE_URL, ADMIN_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
 

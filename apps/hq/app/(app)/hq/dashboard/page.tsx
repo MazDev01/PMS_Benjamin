@@ -35,6 +35,7 @@ import { อัตราปิดการขาย, ชื่ออัตรา
 import { ลิงก์กิจกรรม, type HqDashboard } from "@pms/shared/lib/hqDashboard";
 import { สร้างชื่อแสดง } from "@pms/shared/lib/dealerDisplayName";
 import { useReplaceCodesInLog } from "@pms/shared/lib/dealerDisplay";
+import { ชื่อการกระทำบนจอ, ตัดเลขลีด } from "@pms/shared/lib/auditActionText";
 
 const PRIMARY = "#003366";
 const RAMP = ["#003366", "#0891b2", "#059669", "#d97706", "#7c3aed", "#dc2626"];
@@ -92,8 +93,9 @@ export default function HQDashboard() {
   const แผนเดือน = (ข้อมูล?.monthlyTarget ?? 0) / 1e6;
 
   const activity = useMemo<ActivityTimelineItem[]>(() => (ข้อมูล?.activity ?? []).map(e => ({
-    id: e.id, type: AUDIT_ICON[hqAuditCategory(e.action)] ?? "note", label: e.action,
-    text: `${e.user} · ${แทนรหัส(e.target)}`, time: เวลาไทย(e.at), href: ลิงก์กิจกรรม(e),   // รหัสดีลเลอร์ → ชื่อ ตอนแสดง (บอสตอบ 6 พ.ย. 69)
+    // ชื่อการกระทำแปลรหัสสถานะเป็นชื่อไทย · ตัดเลขลีดภายใน (รอบที่ 1 ข้อ 8 · 30 พ.ย. 69 · เดิมขึ้น "PRICING → QUOTED" · "#L-996640425")
+    id: e.id, type: AUDIT_ICON[hqAuditCategory(e.action)] ?? "note", label: ชื่อการกระทำบนจอ(e.action),
+    text: `${e.user} · ${ตัดเลขลีด(แทนรหัส(e.target))}`, time: เวลาไทย(e.at), href: ลิงก์กิจกรรม(e),   // รหัสดีลเลอร์ → ชื่อ ตอนแสดง (บอสตอบ 6 พ.ย. 69)
   })), [ข้อมูล]);
 
   const c = ข้อมูล?.cards;
@@ -125,36 +127,37 @@ export default function HQDashboard() {
             วันนี้ต้องทำ
             <span data-today-scope style={{ fontSize: "0.68rem", fontWeight: 700, color: "#475569", background: "#EEF2F7", borderRadius: 999, padding: "2px 8px" }}>ทั้งเครือ</span>
           </div>
-          {!td ? <span style={{ fontSize: "0.8rem", color: "var(--muted-foreground)" }}>กำลังโหลด…</span>
-            : !มีงานค้าง ? (
-              <span data-testid="today-clear" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#059669", fontWeight: 700, fontSize: "0.86rem" }}>
-                ไม่มีงานค้าง <CheckCircle2 size={16} />
-              </span>
-            ) : (
+          {/* ตอนโหลด = กล่อง 2 กล่องหน้าตาเดียวกับตอนมีข้อมูล ตัวเลข "—" (รอบที่ 1 ข้อ 12 · 30 พ.ย. 69 · ต่อจากงานการ์ด KPI)
+                เดิม "กำลังโหลด…" 1 บรรทัดแล้วขยายเป็นกล่อง → ดันแถวการ์ดลง 22px คอม / 128px มือถือ (กล่องตัดขึ้น 2 แถว) */}
+          {!td || มีงานค้าง ? (
               <>
                 {/* ทั้งกล่องเป็นลิงก์เดียว (ข้อความ · ตัวเลข · ลูกศร) ไปหน้าปลายทางทันที · ปุ่มย้อนกลับกลับมาแดชบอร์ด (บอสสั่ง 11 พ.ย. 69)
                     ตัวเลข = คำขอ new/pricing ทั้งหมด → แท็บต้องตีราคาไม่กรองเพิ่ม (เดิม ?overdue=1 กรองเฉพาะเกินกำหนด จำนวนไม่ตรงกล่อง) */}
-                <Link href="/hq/quote-requests?view=todo" data-testid="today-requests" className="clickable"
+                <Link href="/hq/quote-requests?view=todo" data-testid="today-requests" data-loading={!td ? "1" : undefined} className="clickable"
                   style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", border: "1px solid #e6eaf0", borderRadius: 12, textDecoration: "none", color: "inherit" }}>
                   <ClipboardList size={18} color={PRIMARY} />
                   <span style={{ fontSize: "0.82rem", color: "#374151" }}>คำขอใบเสนอราคารอตีราคา</span>
-                  <b data-value={td.requestsOpen} style={{ fontSize: "1.05rem", color: PRIMARY }}>{td.requestsOpen}</b>
-                  {td.requestsOverdue > 0 && (
+                  <b data-value={td?.requestsOpen} style={{ fontSize: "1.05rem", color: PRIMARY }}>{td ? td.requestsOpen : "—"}</b>
+                  {!!td && td.requestsOverdue > 0 && (
                     <span data-testid="today-overdue" data-value={td.requestsOverdue} style={{ fontSize: "0.78rem", fontWeight: 800, color: "#dc2626" }}>
                       เกิน 14 วัน {td.requestsOverdue}
                     </span>
                   )}
                   <ChevronRight size={14} color="#9ca3af" />
                 </Link>
-                <Link href="/hq/proposals?overdue=1" data-testid="today-franchise" className="clickable"
+                <Link href="/hq/proposals?overdue=1" data-testid="today-franchise" data-loading={!td ? "1" : undefined} className="clickable"
                   style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", border: "1px solid #e6eaf0", borderRadius: 12, textDecoration: "none", color: "inherit" }}>
                   <Receipt size={18} color={PRIMARY} />
                   <span style={{ fontSize: "0.82rem", color: "#374151" }}>ใบค่าแฟรนไชส์ค้างชำระ</span>
-                  <b data-value={td.franchiseOverdue.count} style={{ fontSize: "1.05rem", color: td.franchiseOverdue.count > 0 ? "#dc2626" : PRIMARY }}>{td.franchiseOverdue.count}</b>
-                  {td.franchiseOverdue.count > 0 && <span style={{ fontSize: "0.78rem", color: "#6b7280" }}>{fmtBaht(td.franchiseOverdue.amount)}</span>}
+                  <b data-value={td?.franchiseOverdue.count} style={{ fontSize: "1.05rem", color: td && td.franchiseOverdue.count > 0 ? "#dc2626" : PRIMARY }}>{td ? td.franchiseOverdue.count : "—"}</b>
+                  {!!td && td.franchiseOverdue.count > 0 && <span style={{ fontSize: "0.78rem", color: "#6b7280" }}>{fmtBaht(td.franchiseOverdue.amount)}</span>}
                   <ChevronRight size={14} color="#9ca3af" />
                 </Link>
               </>
+            ) : (
+              <span data-testid="today-clear" style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#059669", fontWeight: 700, fontSize: "0.86rem" }}>
+                ไม่มีงานค้าง <CheckCircle2 size={16} />
+              </span>
             )}
         </div>
       </section>
@@ -283,7 +286,9 @@ export default function HQDashboard() {
                   <Link key={d.code} href={`/hq/dealers/${d.code}`} data-top-row={d.code} className="clickable hq-tap"
                     aria-label={`เปิดหน้าดีลเลอร์ ${d.name}`} style={{ display: "flex", alignItems: "center", gap: 8, textDecoration: "none", color: "inherit" }}>
                     <span style={{ width: 16, textAlign: "center", fontSize: "0.74rem", fontWeight: 700, color: "#6b7280", flexShrink: 0 }}>{i + 1}</span>
-                    <span style={{ flex: "0 0 84px", fontSize: "0.76rem", fontWeight: 700, color: "#1F2937", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name.replace("Benjamin ", "")}</span>
+                    {/* ชื่อหดได้ (เหลืออย่างน้อย 40px · ตัด …) — จอมือถือการ์ดกว้างเท่าจอ (.hq-row3c minmax(0,1fr) · รอบที่ 1 ข้อ 6)
+                        เดิมคอลัมน์กว้างคงที่รวม ~302px ล้นการ์ดที่ 390px → ตัวเลขท้ายแถวชิดขอบการ์ด 1px (layout-spacing · รอบตรวจ deploy42 1 ธ.ค. 69) */}
+                    <span title={d.name} style={{ flex: "0 1 84px", minWidth: 40, fontSize: "0.76rem", fontWeight: 700, color: "#1F2937", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.name.replace("Benjamin ", "")}</span>
                     <div style={{ flex: 1, height: 8, background: "var(--muted)", borderRadius: 999, overflow: "hidden", minWidth: 20 }}>
                       <div className="bar-grow" style={{ height: "100%", width: `${Math.round(d.sales / max * 100)}%`, background: PRIMARY, borderRadius: 999 }} />
                     </div>
