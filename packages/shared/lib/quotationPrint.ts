@@ -58,7 +58,8 @@ export function buildQuotationHTML(q: QuotationMock, issuer: IssuerProfile, cust
   const termsHTML = termLines.length
     ? `<div class="terms"><div class="h">เงื่อนไข</div>${termLines.map(t => `• ${esc(t)}`).join("<br/>")}</div>`
     : "";
-  const n = (v: number) => Number(v || 0).toLocaleString("th-TH");
+  // ทุกช่องเงินบนใบพิมพ์ทศนิยม 2 ตำแหน่ง (บอสตอบ 2 ธ.ค. 69 · รอบที่ 2 C2) — เดิม "มูลค่างาน 100,000" แต่ "VAT 7,000.5" ปัดไม่เท่ากัน
+  const n = (v: number) => Number(v || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const subtotal = q.totalValue;
   // ── ยอดภาษีบนเอกสาร — ใช้ "สแนปช็อตที่ตรึงไว้กับใบ" เสมอ (บอสสั่ง 28 ส.ค. 69) ──
   //   ใบเก่าที่ยังไม่มีค่าเหล่านี้ ค่อยตกไปใช้อัตราที่ส่งมาจากหน้าจอ (พฤติกรรมเดิม)

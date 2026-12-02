@@ -155,7 +155,7 @@ export function ช่องที่ขาดของใบ(p: ใบเสน
 /** ตรวจความถูกต้อง — คืนข้อความที่ผู้ใช้อ่านเข้าใจ หรือ null ถ้าผ่าน */
 export function ตรวจใบเสนอ(p: ใบเสนอที่จะบันทึก): string | null {
   if (!Number.isInteger(p.prospectId) || p.prospectId <= 0) return "ไม่ได้ระบุว่าเป็นใบของผู้สนใจรายไหน";
-  if (!p.proposedDate) return "ต้องระบุวันที่เสนอ";
+  if (!p.proposedDate) return "ต้องกรอกวันที่เสนอ";
   if (p.validUntil && p.validUntil < p.proposedDate) return "วันที่ข้อเสนอมีผลถึง ต้องไม่ก่อนวันที่เสนอ";
   if (p.amount != null && (!Number.isFinite(p.amount) || p.amount < 0)) return "ค่าแรกเข้าต้องเป็นตัวเลขไม่ติดลบ";
   if (p.contractMonths != null && (!Number.isInteger(p.contractMonths) || p.contractMonths < 1 || p.contractMonths > 120)) {
