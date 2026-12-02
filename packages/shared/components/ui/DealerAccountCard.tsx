@@ -132,7 +132,7 @@ export function DealerAccountSummary({ dealerCode, currentEmail, onOpen }: {
           </span>
           <span style={{ display: "block", fontSize: "0.68rem", color: "#475569", marginTop: 2 }}>
             {โหลดพลาด ? โหลดพลาด
-              : state?.pending ? "การเปลี่ยนจะมีผลเมื่อได้รับอนุมัติ — ระหว่างนี้ใช้อีเมล/รหัสเดิมเข้าระบบได้ตามปกติ"
+              : state?.pending ? "อีเมลจะเปลี่ยนเมื่อได้รับอนุมัติ — ระหว่างนี้ใช้อีเมลเดิมเข้าระบบได้ · เปลี่ยนรหัสผ่านได้ตามปกติ"
               : "อย่าเปิดเผยรหัสผ่านให้ผู้อื่น และเปลี่ยนรหัสผ่านสม่ำเสมอ"}
           </span>
         </span>
@@ -194,7 +194,9 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
   // แก้อีเมลครบโควตา = อีเมลต้องเป็นคำขอ · รหัสผ่านไม่จำกัด บันทึกได้ทันทีเสมอ (บอสตัดสิน 1 ธ.ค. 69 · accountQuota.ts)
   const ต้องขออนุมัติ = เหลือ === 0;
   const มีคำขอค้าง = !!state?.pending;
+  // คำขอแก้อีเมลค้าง = ล็อกเฉพาะก้อนอีเมล · รหัสผ่านเปลี่ยนได้ตามปกติ (บอสตัดสิน 2 ธ.ค. 69 · เดิมล็อกทั้งสองก้อน)
   const ล็อก = !!busy || มีคำขอค้าง || !!โหลดพลาด;
+  const ล็อกรหัส = !!busy || !!โหลดพลาด;
   const ปุ่ม = ต้องขออนุมัติ ? "ส่งคำขอ" : "บันทึก";
 
   // ช่องบังคับ (บอสสั่ง 4 พ.ย. 69 · ตัวกลาง) — ว่าง = กรอบแดง + ข้อความใต้ช่อง + โฟกัสช่องแรก · ข้อความข้างปุ่มคงเดิม
@@ -309,7 +311,7 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
           <Clock size={13} />
           <span>
             ส่งคำขอเปลี่ยนบัญชีให้สำนักงานใหญ่แล้ว ({fmtISOToThai(String(state?.pending?.requestedAt ?? "").slice(0, 10))})
-            — รอผลอนุมัติ ยังใช้อีเมล/รหัสเดิมเข้าระบบได้ตามปกติ
+            — รอผลอนุมัติ ยังใช้อีเมลเดิมเข้าระบบได้ · เปลี่ยนรหัสผ่านได้ตามปกติ (ไม่ต้องรออนุมัติ)
           </span>
         </div>
       )}
@@ -357,28 +359,28 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
           <div>
             <FieldLabel htmlFor="ac-pw-current" required>รหัสผ่านปัจจุบัน</FieldLabel>
-            <input id="ac-pw-current" className="form-input" type="password" value={pwCurrent} disabled={ล็อก}
+            <input id="ac-pw-current" className="form-input" type="password" value={pwCurrent} disabled={ล็อกรหัส}
               onChange={e => { setPwCurrent(e.target.value.replace(/\s/g, "")); บังคับรหัส.ล้าง("current"); }} {...บังคับรหัส.ผูก("current")} aria-label="รหัสผ่านปัจจุบัน"
               placeholder="ยืนยันตัวตนก่อนเปลี่ยน" autoComplete="current-password" />
             <FieldError>{บังคับรหัส.ผิด.current}</FieldError>
           </div>
           <div>
             <FieldLabel htmlFor="ac-pw-new" required>รหัสผ่านใหม่</FieldLabel>
-            <input id="ac-pw-new" className="form-input" type="password" value={pw} disabled={ล็อก}
+            <input id="ac-pw-new" className="form-input" type="password" value={pw} disabled={ล็อกรหัส}
               onChange={e => { setPw(e.target.value.replace(/\s/g, "")); บังคับรหัส.ล้าง("new"); }} {...บังคับรหัส.ผูก("new")} aria-label="รหัสผ่านใหม่"
               placeholder="อย่างน้อย 8 ตัวอักษร" autoComplete="new-password" />
             <FieldError>{บังคับรหัส.ผิด.new}</FieldError>
           </div>
           <div>
             <FieldLabel htmlFor="ac-pw-confirm" required>ยืนยันรหัสผ่านใหม่</FieldLabel>
-            <input id="ac-pw-confirm" className="form-input" type="password" value={pw2} disabled={ล็อก}
+            <input id="ac-pw-confirm" className="form-input" type="password" value={pw2} disabled={ล็อกรหัส}
               onChange={e => { setPw2(e.target.value.replace(/\s/g, "")); บังคับรหัส.ล้าง("confirm"); }} {...บังคับรหัส.ผูก("confirm")} aria-label="ยืนยันรหัสผ่านใหม่"
               placeholder="พิมพ์รหัสใหม่อีกครั้ง" autoComplete="new-password" />
             <FieldError>{บังคับรหัส.ผิด.confirm}</FieldError>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, flexWrap: "wrap" }}>
-          <button type="button" className="btn btn-primary btn-md" disabled={ล็อก} onClick={เปลี่ยนรหัสผ่าน}>
+          <button type="button" className="btn btn-primary btn-md" disabled={ล็อกรหัส} onClick={เปลี่ยนรหัสผ่าน}>
             <KeyRound size={13} /> บันทึกรหัสผ่านใหม่
           </button>
           {msgPw && <span style={{ fontSize: "0.74rem", fontWeight: 600, color: msgPw.ok ? "#059669" : "#dc2626" }}>{msgPw.text}</span>}

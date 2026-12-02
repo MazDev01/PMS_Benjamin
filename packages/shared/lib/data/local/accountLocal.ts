@@ -8,7 +8,7 @@
 //    โหมดจริง (supabase/api) จะยิงไปที่ API ของสำนักงานใหญ่แทน — ดู accountRemote.ts
 
 import type { AccountChangeResult, AccountRequest, AccountState } from "../ports";
-import { SELF_EMAIL_LIMIT, นับโควตาไหม, ต้องขออนุมัติ, ข้อความเปลี่ยนสำเร็จ, ข้อความเป็นคำขอ } from "../../accountQuota";
+import { SELF_EMAIL_LIMIT, นับโควตาไหม, ต้องขออนุมัติ, ข้อความเปลี่ยนสำเร็จ, ข้อความเป็นคำขอ, กันระหว่างคำขอค้าง, ข้อความกันคำขอซ้อน, ข้อความรหัสมีผลอีเมลเป็นคำขอ, ผลเมื่ออนุมัติ } from "../../accountQuota";
 
 const CHANGES_KEY = "dealer_account_changes_v1";
 const REQUESTS_KEY = "dealer_account_requests_v1";
@@ -88,10 +88,11 @@ export const accountLocal = {
     if (currentPassword !== localDealerPassword(dealerCode)) throw new Error("รหัสผ่านปัจจุบันไม่ถูกต้อง");
     if (password && password.length < 8) throw new Error("รหัสผ่านใหม่ต้องยาวอย่างน้อย 8 ตัวอักษร");
 
-    const ค้างอยู่ = requests().find(r => r.dealerCode === dealerCode && r.status === "pending");
-    if (ค้างอยู่) throw new Error("มีคำขอที่รอสำนักงานใหญ่อนุมัติอยู่แล้ว — รอผลก่อนส่งคำขอใหม่");
-
     const kind = ชนิดของการแก้(email, password);
+    // มีคำขอค้าง = กันเฉพาะการแก้อีเมลซ้อน · เปลี่ยนรหัสผ่านอย่างเดียวได้ (บอสตัดสิน 2 ธ.ค. 69)
+    const ค้างอยู่ = requests().find(r => r.dealerCode === dealerCode && r.status === "pending");
+    if (ค้างอยู่ && กันระหว่างคำขอค้าง(kind)) throw new Error(ข้อความกันคำขอซ้อน);
+
     const ใช้ไป = changes().filter(c => นับโควตา(c, dealerCode)).length;
     const at = new Date().toISOString();
 
@@ -101,17 +102,19 @@ export const accountLocal = {
       return { applied: true, pending: false, message: ข้อความเปลี่ยนสำเร็จ(kind, ใช้ไป) };
     }
 
-    // เกินโควตา → เก็บเป็นคำขอ ยังไม่มีผลจนกว่าสำนักงานใหญ่จะอนุมัติ
+    // แก้อีเมลเกินโควตา → อีเมลเป็นคำขอ · รหัสผ่านที่ส่งมาพร้อมกันมีผลทันที (ไม่เก็บในคำขอ · บอสตัดสิน 2 ธ.ค. 69)
+    if (password) {
+      ใช้ผล(dealerCode, undefined, password);
+      write(CHANGES_KEY, [...changes(), { dealerCode, kind: "password", at, bySelf: true }]);
+    }
     const id = `REQ-${Date.now()}`;
     write(REQUESTS_KEY, [
-      { id, dealerCode, kind, newEmail: email, status: "pending" as const, requestedAt: at },
+      { id, dealerCode, kind: "email" as const, newEmail: email, status: "pending" as const, requestedAt: at },
       ...requests(),
     ]);
-    // เก็บรหัสที่ขอไว้แยก (ไม่ส่งไปหน้าจอ HQ) — ใช้ตอนอนุมัติเท่านั้น
-    write(`${SECRETS_KEY}:pending`, { ...read<Record<string, string>>(`${SECRETS_KEY}:pending`, {}), [id]: password ?? "" });
     return {
-      applied: false, pending: true,
-      message: ข้อความเป็นคำขอ,
+      applied: !!password, pending: true,
+      message: password ? ข้อความรหัสมีผลอีเมลเป็นคำขอ : ข้อความเป็นคำขอ,
     };
   },
 
@@ -171,11 +174,15 @@ export const accountLocal = {
     const ใบ = ทั้งหมด.find(r => r.id === id);
     if (!ใบ || ใบ.status !== "pending") throw new Error("ไม่พบคำขอนี้ หรือคำขอนี้อนุมัติ/ปฏิเสธไปแล้ว");
     const at = new Date().toISOString();
-    if (action === "approve") {
-      const รหัสที่ขอ = read<Record<string, string>>(`${SECRETS_KEY}:pending`, {})[id];
-      ใช้ผล(ใบ.dealerCode, ใบ.newEmail, รหัสที่ขอ || undefined);
-      write(CHANGES_KEY, [...changes(), { dealerCode: ใบ.dealerCode, kind: ใบ.kind, at, bySelf: false, newEmail: ใบ.newEmail }]);
+    // อนุมัติ = มีผลเฉพาะอีเมล · รหัสในคำขอเก่า (ถ้ามี) ไม่ถูกใช้ — ไม่ทับรหัสที่ดีลเลอร์เปลี่ยนเองระหว่างรอ (บอสตัดสิน 2 ธ.ค. 69)
+    const มีผล = ผลเมื่ออนุมัติ(ใบ.kind);
+    if (action === "approve" && มีผล && ใบ.newEmail) {
+      ใช้ผล(ใบ.dealerCode, ใบ.newEmail, undefined);
+      write(CHANGES_KEY, [...changes(), { dealerCode: ใบ.dealerCode, kind: มีผล, at, bySelf: false, newEmail: ใบ.newEmail }]);
     }
+    // รหัสที่คำขอรุ่นเก่าเก็บไว้ไม่ต้องเก็บต่อหลังตัดสิน
+    const ค้างรหัส = read<Record<string, string>>(`${SECRETS_KEY}:pending`, {});
+    if (id in ค้างรหัส) { delete ค้างรหัส[id]; write(`${SECRETS_KEY}:pending`, ค้างรหัส); }
     write(REQUESTS_KEY, ทั้งหมด.map(r => r.id !== id ? r : {
       ...r, status: action === "approve" ? "approved" : "rejected", decidedAt: at, reason,
     }));

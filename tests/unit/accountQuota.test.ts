@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { SELF_EMAIL_LIMIT, นับโควตาไหม, ต้องขออนุมัติ, ข้อความสิทธิ์แก้เอง, ข้อความเปลี่ยนสำเร็จ } from "../../packages/shared/lib/accountQuota";
+import { SELF_EMAIL_LIMIT, นับโควตาไหม, ต้องขออนุมัติ, ข้อความสิทธิ์แก้เอง, ข้อความเปลี่ยนสำเร็จ, กันระหว่างคำขอค้าง, ผลเมื่ออนุมัติ, ข้อความอนุมัติ } from "../../packages/shared/lib/accountQuota";
 
 // ── โควตาแก้บัญชีเองของดีลเลอร์ (บอสตัดสิน 1 ธ.ค. 69 "รหัสผ่านไม่จำกัด อีเมลคง 2 ครั้ง") ──
 //   ตกบนโค้ดเดิม: ไม่มี accountQuota.ts · โหมดตัวอย่างนับรหัสผ่านรวมกับอีเมล → รหัสผ่านครั้งที่ 3 เป็นคำขอ
@@ -18,6 +18,16 @@ describe("กติกาโควตา (accountQuota.ts)", () => {
     expect(ต้องขออนุมัติ("email", 1)).toBe(false);
     expect(ต้องขออนุมัติ("email", 2)).toBe(true);
     expect(ต้องขออนุมัติ("both", 2)).toBe(true);
+  });
+  it("รหัสผ่านไม่ผ่านการอนุมัติ (2 ธ.ค. 69): คำขอค้างกันเฉพาะอีเมล · อนุมัติมีผลเฉพาะอีเมล", () => {
+    expect(กันระหว่างคำขอค้าง("password")).toBe(false);
+    expect(กันระหว่างคำขอค้าง("email")).toBe(true);
+    expect(กันระหว่างคำขอค้าง("both")).toBe(true);
+    expect(ผลเมื่ออนุมัติ("both")).toBe("email");
+    expect(ผลเมื่ออนุมัติ("email")).toBe("email");
+    expect(ผลเมื่ออนุมัติ("password")).toBeNull();
+    expect(ข้อความอนุมัติ("both", "x@example.test")).toContain("รหัสผ่านในคำขอนี้ไม่ถูกใช้");
+    expect(ข้อความอนุมัติ("password")).toContain("ไม่เปลี่ยนอะไรในบัญชี");
   });
   it("ข้อความบนการ์ดบอกทั้งสองกติกา", () => {
     expect(ข้อความสิทธิ์แก้เอง(2)).toBe("เปลี่ยนรหัสผ่านได้ไม่จำกัด · แก้อีเมลเองได้อีก 2 ครั้ง");
