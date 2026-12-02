@@ -941,6 +941,10 @@ body {
 /* จอมือถือ: ตารางไม่บีบคอลัมน์จนตัวหนังสือล้นทับกัน — กว้างขั้นต่ำแล้วเลื่อนแนวนอนในกล่องตาราง (.table-wrap มี overflow-x อยู่แล้ว)
    เจอที่หน้าไฟล์ (คอลัมน์เป็น % ล้วน จอ 390 เหลือช่องละไม่กี่ px) · ตัวตรวจ layout-spacing.spec.ts */
 @media (max-width: 640px) { .table-wrap > table { min-width: 720px; } }
+/* แท็บเล็ต/จอเล็ก (641–1100): % ของคอลัมน์ล็อกจากจอ 1366 (ตาราง ≈ 1,042px) — จอ 768 ตารางเหลือ ~700px ทุกคอลัมน์ถูกตัด
+   (หัวตาราง เลขใบ วันที่ มูลค่า · ผลทดลองใช้ระบบ 30 พ.ย. 69 · รอบที่ 2 ข้อ 23) → กว้างขั้นต่ำ 960 แล้วเลื่อนในกล่องตาราง (เงาขอบบอกว่าเลื่อนได้)
+   ตารางรายการวัสดุ/ราคาในใบ ([data-line-items]) มีกติกาของตัวเอง ไม่แตะ · มือถือคงกติกาเดิมข้างบน */
+@media (min-width: 641px) and (max-width: 1100px) { .table-wrap:not([data-line-items]) > table { min-width: 960px; } }
 /* Stagger content cards + KPI stat cards (any layout) so everything settles in sequence */
 /* ต้องครอบตะแกรง KPI ทุกแบบที่มีในระบบ — เดิมตก .kpi-bar > .kpi (หน้าปฏิทิน)
    กับ .dash-kpis (หน้าลูกค้าเป้าหมาย/ลูกค้า/ใบเสนอราคา) — การ์ดโผล่มาเฉย ๆ ต่างจากหน้าอื่น (บอสแจ้ง 19 ส.ค. 69)
@@ -1622,6 +1626,14 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
      ⚠️ ต้อง !important — ปุ่มพวกนี้เขียน min-height: unset ไว้ใน style ของตัวเอง
         เพื่อรีเซ็ตความสูงบนจอใหญ่ ซึ่ง inline ชนะ CSS ปกติเสมอ */
   table button { min-height: 32px !important; }
+  /* ปุ่มไอคอนท้ายแถว (รอบที่ 2 ข้อ 25 · 2 ธ.ค. 69): คอลัมน์ปุ่มเป็น % ของตาราง (720px) เหลือ ~36px
+     ปุ่มรูปตา/ลบ (กว้าง 28 ตายตัว) ถูกบีบเหลือ 15px กดยาก → คอลัมน์ปุ่มกว้างตายตัว + ปุ่มไม่หด กว้างอย่างน้อย 32 */
+  .table-wrap col[data-col="actions"] { width: 92px !important; }
+  .table-wrap col[data-col="actions-4"] { width: 168px !important; }
+  .table-wrap [data-row-actions] button { min-width: 32px !important; flex-shrink: 0; }
+  /* ฟอร์มตั้งค่าดีลเลอร์ (ข้อมูลบริษัท · ตราประทับ · ผู้รับผิดชอบ) เขียน 2 คอลัมน์แบบ inline — จอ 390 ช่องละ ~140px
+     ชื่อบริษัทถูกตัดกลางคำ (รอบที่ 2 ข้อ 30 · 2 ธ.ค. 69) → มือถือ 1 คอลัมน์ (!important เพราะ inline ชนะ CSS ปกติ) */
+  .form-2col { grid-template-columns: minmax(0, 1fr) !important; }
   /* ชิป/ลิงก์เล็กในการ์ด (เลือกช่วงเวลา · "ดูทั้งหมด" · แถบขั้นตอนการขายที่กดกรองได้)
      สูงเดิม 19–29px ซึ่งเตี้ยกว่าปลายนิ้ว — ขยายเฉพาะพื้นที่กด ตัวอักษรเท่าเดิม */
   .card button:not(.btn):not(.btn-icon) { min-height: 32px; }
@@ -1674,7 +1686,8 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
 /* แถบบน */
 .erp-topbar {
   position: sticky; top: 0; z-index: 90; height: 64px; box-sizing: border-box; padding: 0 24px; gap: 12px;
-  background: rgba(255,255,255,.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  /* ทึบ (รอบที่ 2 ข้อ 24 · 2 ธ.ค. 69) — เดิมขาวโปร่ง 86% + เบลอ: เลื่อนหน้าแล้วหัวตาราง/ข้อความข้างใต้ทะลุขึ้นมาให้เห็นจาง ๆ ในแถบบน */
+  background: #fff;
   border-bottom: 1px solid var(--border);
 }
 .topbar-search {

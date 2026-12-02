@@ -190,7 +190,7 @@ function CompanyTab() {
 
         {/* ── ข้อมูลบริษัท ── */}
         <div style={sec}><Building2 size={14} /> ข้อมูลบริษัท (ออกในนามดีลเลอร์)</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14, marginBottom: 14 }}>
+        <div className="form-2col" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 14, marginBottom: 14 }}>
           <div>
             <FieldLabel htmlFor="is-company" required>ชื่อบริษัท</FieldLabel>
             <input id="is-company" className="form-input" value={form.company} onChange={e => set("company", e.target.value)} placeholder="บริษัท ตัวอย่าง จำกัด" {...บังคับ.ผูก("company")} />
@@ -213,7 +213,7 @@ function CompanyTab() {
             <FieldLabel htmlFor="is-phone" required>โทรศัพท์บริษัท</FieldLabel>
             {/* เติมขีดให้เองระหว่างพิมพ์ — เดิมพิมพ์ 222555205 แล้วเก็บติดกันแบบนั้น
                 หน้าอื่นที่แสดงเบอร์ทั้งระบบใช้รูปแบบมีขีด สองแบบปนกันแล้วอ่านยากและค้นไม่เจอ */}
-            <input id="is-phone" className="form-input" inputMode="tel" value={form.phone} onChange={e => set("phone", formatPhone(e.target.value))} placeholder="0x-xxx-xxxx" {...บังคับ.ผูก("phone")} />
+            <input id="is-phone" className="form-input" inputMode="tel" value={form.phone} onChange={e => set("phone", formatPhone(e.target.value))} placeholder="0XX-XXX-XXXX" {...บังคับ.ผูก("phone")} />
             <FieldError>{บังคับ.ผิด.phone}</FieldError>
           </div>
           <div style={{ gridColumn: "1/-1" }}>
@@ -497,7 +497,7 @@ function DocumentsTab() {
             textTransform: "uppercase" }}>
             ตราประทับและลายเซ็นดิจิทัล
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 20 }}>
+          <div className="form-2col" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 20 }}>
             <ImageUploadBox
               label="ตราประทับบริษัท"
               hint="แนบรูปตราประทับ"
@@ -677,7 +677,7 @@ function PersonsTab() {
                       )}
                     </label>
                   </div>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                  <div className="form-2col" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
                     <div style={{ gridColumn: "1/-1" }}>
                       <FieldLabel htmlFor="ps-name" required>ชื่อ-นามสกุล</FieldLabel>
                       <input id="ps-name" className="form-input" value={name} autoFocus onChange={e => { คนบังคับ.ล้าง("name"); setName(e.target.value); }} {...คนบังคับ.ผูก("name")}
@@ -692,7 +692,7 @@ function PersonsTab() {
                     <div>
                       <label className="form-label">โทรศัพท์</label>
                       <input className="form-input" inputMode="tel" value={phone} onChange={e => setPhone(formatPhone(e.target.value))}
-                        placeholder="08x-xxx-xxxx" onKeyDown={onEnter} />
+                        placeholder="0XX-XXX-XXXX" onKeyDown={onEnter} />
                     </div>
                     <div style={{ gridColumn: "1/-1" }}>
                       <label className="form-label">อีเมล</label>

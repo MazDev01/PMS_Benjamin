@@ -12,6 +12,7 @@
 // อ่านแล้ว/ยังไม่อ่าน จำต่อบัญชีในเบราว์เซอร์ (useReadNotifications) · เรื่องก่อนวันเริ่มใช้ถือว่าอ่านแล้ว
 import { ชื่อขั้นปัจจุบัน } from "@pms/shared/lib/dealerProspects";
 import { คำปัจจุบันจากฐาน } from "@pms/shared/lib/dbMessages";   // กระดิ่ง = ข้อความที่ฐานสร้าง → คำปัจจุบันตอนแสดง (ตรวจคำขั้น 4 ส่วน 2)
+import { หัวข้อตามวัน } from "@pms/shared/lib/notificationTitle";   // แจ้งเตือนวันก่อน ไม่ขึ้น "…วันนี้" (รอบที่ 2 ข้อ 20)
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, FileText, AlertTriangle, CalendarClock, CheckCircle2, Inbox, RotateCcw, Wallet, Clock, XCircle } from "lucide-react";
@@ -149,7 +150,7 @@ export function NotificationBell({ scope, open, onOpenChange }: {
                     <span style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 32, height: 32, borderRadius: "50%", background: ic.bg, color: ic.color, flexShrink: 0 }}>{ic.el}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-                        <span style={{ fontSize: "0.8rem", fontWeight: 700, color: STEEL }}>{คำปัจจุบันจากฐาน(ชื่อขั้นปัจจุบัน(n.title))}</span>
+                        <span data-notif-title style={{ fontSize: "0.8rem", fontWeight: 700, color: STEEL }}>{หัวข้อตามวัน(คำปัจจุบันจากฐาน(ชื่อขั้นปัจจุบัน(n.title)), r.วัน, วันนี้)}</span>
                         {!read && <span data-unread-dot style={{ width: 6, height: 6, borderRadius: "50%", background: "#dc2626", flexShrink: 0 }} />}
                       </div>
                       <div style={{ fontSize: "0.72rem", color: "#6b7280", lineHeight: 1.4 }}>{คำปัจจุบันจากฐาน(ชื่อขั้นปัจจุบัน(n.body))}</div>

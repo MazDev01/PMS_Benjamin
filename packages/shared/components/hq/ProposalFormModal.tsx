@@ -22,6 +22,7 @@ import { APP_NOW_ISO } from "@pms/shared/context/FilterContext";
 import { friendlyError } from "@pms/shared/lib/friendlyError";
 import { ModalCard } from "@pms/shared/components/ui/ModalCard";
 import { FieldLabel, FieldError, useRequiredFields } from "@pms/shared/components/ui/FieldLabel";
+import { ThaiDateInput } from "@pms/shared/components/ui/ThaiDateInput";
 import { ข้อความช่องขีด, type ช่องบังคับ } from "@pms/shared/lib/requiredFields";
 import { แจ้งสำเร็จ } from "@pms/shared/components/ui/ConfirmToast";
 
@@ -254,14 +255,15 @@ export function ProposalFormModal({ prospect, choices, editing, onClose, onSaved
             </div>
             <div>
               <FieldLabel htmlFor="pp-date" required>วันที่เสนอ</FieldLabel>
-              <input id="pp-date" className="form-input" type="date" value={ร่าง.proposedDate ?? ""} {...บังคับ.ผูก("date")}
-                onChange={e => { บังคับ.ล้าง("date"); เปลี่ยนวันเสนอ(e.target.value || null); }} />
+              {/* วันไทย พ.ศ. ช่องกลาง ThaiDateInput (รอบที่ 2 ข้อ 26 · เดิมช่องของเบราว์เซอร์ขึ้น dd/mm/yyyy) · ค่าที่เก็บ YYYY-MM-DD เดิม */}
+              <ThaiDateInput id="pp-date" ariaLabel="วันที่เสนอ" width="100%" value={ร่าง.proposedDate ?? ""} ผูก={บังคับ.ผูก("date")}
+                onChange={v => { บังคับ.ล้าง("date"); เปลี่ยนวันเสนอ(v || null); }} />
               <FieldError>{บังคับ.ผิด.date}</FieldError>
             </div>
             <div>
               <FieldLabel htmlFor="pp-valid" required>ข้อเสนอมีผลถึง</FieldLabel>
-              <input id="pp-valid" className="form-input" type="date" value={ร่าง.validUntil ?? ""} min={ร่าง.proposedDate ?? undefined} {...บังคับ.ผูก("valid")}
-                onChange={e => { บังคับ.ล้าง("valid"); ตั้งค่า("validUntil", e.target.value || null); }} />
+              <ThaiDateInput id="pp-valid" ariaLabel="ข้อเสนอมีผลถึง" width="100%" value={ร่าง.validUntil ?? ""} min={ร่าง.proposedDate ?? undefined} ผูก={บังคับ.ผูก("valid")}
+                onChange={v => { บังคับ.ล้าง("valid"); ตั้งค่า("validUntil", v || null); }} />
               <FieldError>{บังคับ.ผิด.valid}</FieldError>
             </div>
             <div style={{ gridColumn: "1 / -1" }}>

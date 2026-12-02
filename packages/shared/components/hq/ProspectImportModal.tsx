@@ -152,7 +152,7 @@ export function ProspectImportModal({ open, onClose, onImported, เบอร์
   const บังคับ = useRequiredFields();
   const ยืนยันแถว = (r: แถวนำเข้า) => {
     if (!บังคับ.ตรวจ([
-      { key: `name:${r.row}`, label: "ชื่อ", value: r.name, ข้อความ: "ต้องระบุชื่อ" },
+      { key: `name:${r.row}`, label: "ชื่อ", value: r.name, ข้อความ: "ต้องกรอกชื่อ" },
       ...(r.status === "lost" ? [{ key: `reason:${r.row}`, label: "เหตุผล", value: r.lostReason, ข้อความ: "ต้องเลือกเหตุผลที่ไม่สำเร็จ" }] : []),
     ])) return;
     แก้แถว(r.row, { เหตุ: [] });

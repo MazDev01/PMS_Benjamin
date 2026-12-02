@@ -402,7 +402,16 @@ export function hqAuditCategory(action: string): string {
 //   → แยกออกมาเป็นของหน้านี้เอง เพิ่มหมวดได้อิสระโดยไม่กระทบ toggle การแจ้งเตือน
 export function hqAuditModule(action: string): string {
   if (/เข้า(?:สู่)?ระบบ|ออกจากระบบ/.test(action)) return "auth";   // "เข้าระบบ" = ป้ายที่แปลงตอนแสดงแล้ว (ค่าในฐาน "เข้าสู่ระบบ")
+  // เมนูตามเมนูซ้ายของ HQ (รอบที่ 2 ข้อ 21 · 2 ธ.ค. 69) — เดิมไม่มีหมวดของงานหาดีลเลอร์/งานขาย ทุกอย่างตกไป "ตั้งค่า"
+  //   (ออกใบค่าแฟรนไชส์ · บันทึกการชำระ · คำขอใบเสนอราคา · เปลี่ยนขั้นลูกค้าเป้าหมาย · สถานะใบเสนอราคา)
+  //   และ "เพิ่มผู้สนใจเป็นดีลเลอร์" มีคำว่าดีลเลอร์ → ไปเมนูดีลเลอร์ · ลำดับสำคัญ: ผู้สนใจ/ใบค่าแฟรนไชส์ ก่อนคำเรียกดีลเลอร์
+  //   คำขอใบเสนอราคา ก่อน ใบเสนอราคา ("ส่งคำขอใบเสนอราคา")
+  if (/ผู้สนใจ/.test(action) || action === "ลูกค้าเป้าหมายเป็นดีลเลอร์แล้ว") return "prospects";   // ข้อความหลัง = ผูกผู้สนใจกับดีลเลอร์ (api/admin/dealers)
+  if (/ค่าแฟรนไชส์/.test(action)) return "proposals";
   if (คำเรียกดีลเลอร์.test(action)) return "dealer";
+  if (/คำขอใบเสนอราคา|ขอแก้ราคา/.test(action)) return "quoteRequests";
+  if (/ใบเสนอราคา/.test(action)) return "quotations";
+  if (/ลูกค้าเป้าหมาย/.test(action)) return "leads";
   if (action.includes("ราคากลาง")) return "pricing";
   if (/แม่แบบ|แคตตาล็อก/.test(action)) return "catalog";
   if (action.includes("ผู้ใช้")) return "users";
@@ -427,7 +436,12 @@ export function isDealerSalesAudit(action: string): boolean {
 //   คีย์หมวดคงเดิม (คิดจากชื่อการกระทำตอนแสดง ไม่ได้เก็บในฐาน) · เข้า–ออกระบบไม่ใช่เมนู คงชื่อเดิม
 export const HQ_AUDIT_MODULE_LABEL: Record<string, string> = {
   auth: "เข้า–ออกระบบ",
+  prospects: "ผู้สนใจเป็นดีลเลอร์",
+  proposals: "ใบค่าแฟรนไชส์",
   dealer: "ดีลเลอร์",
+  quoteRequests: "คำขอใบเสนอราคา",
+  leads: "ลูกค้าเป้าหมายทั้งเครือ",
+  quotations: "ใบเสนอราคาทั้งเครือ",
   pricing: "ตั้งค่า › รายการวัสดุ",
   catalog: "แม่แบบ (เลิกใช้แล้ว · ประวัติเก่า)",   // เอาแม่แบบออกทั้งระบบ 16 ต.ค. 69 — เหลือไว้ให้ประวัติเก่าอ่านออก
   users: "ตั้งค่า › ผู้ใช้งาน",

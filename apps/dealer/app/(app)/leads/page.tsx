@@ -23,7 +23,7 @@ import { LeadNextStep, type คำสั่งบอร์ดลีด } from "@
 import { StageBoard } from "@pms/shared/components/ui/StageBoard";
 import { BoardCard } from "@pms/shared/components/ui/BoardCard";
 import { ทางย้ายลีด, คำสั่งของปลายทาง } from "@pms/shared/lib/leadBoard";
-import { ขั้นของลีด, เลขขั้นของลีด, ชื่อขั้น, สีขั้น, เลขขั้นทั้งหมด, ขั้นเปิดอยู่, ป้ายย่อยขั้น, แปลงชื่อขั้นเดิม, type เลขขั้น } from "@pms/shared/lib/leadStage";
+import { ขั้นของลีด, เลขขั้นของลีด, ชื่อขั้น, สีขั้น, เลขขั้นทั้งหมด, ขั้นเปิดอยู่, ป้ายย่อยขั้น, แปลงชื่อขั้นเดิม, ตัวกรองลีดจากลิงก์, type เลขขั้น } from "@pms/shared/lib/leadStage";
 import { วันที่แสดงไทย } from "@pms/shared/lib/thaiDate";
 import { quoteBelongsToLead } from "@pms/shared/lib/leadQuote";
 import { ลบไฟล์, ลบไฟล์ได้ } from "@pms/shared/lib/fileDelete";
@@ -877,6 +877,13 @@ export default function LeadsPage() {
   const [sortDir, setSortDir] = useState<"asc"|"desc">("asc");
   // การ์ด KPI ที่กดอยู่ (ใบ 0246) — กรองตารางตามขั้นการขาย (ตัวแปลงกลาง lib/leadStage.ts) · null = ไม่กรอง
   const [ขั้นจากการ์ด, setขั้นจากการ์ด] = useState<2 | 3 | 4 | null>(null);
+  // ?stage=N จากแถวขั้นหน้าหลัก (รอบที่ 2 ข้อ 14) — เปิดหน้ามากรองตามขั้นที่กด (ตัวแปลงกลาง ตัวกรองลีดจากลิงก์)
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get("stage");
+    if (s == null) return;
+    const ก = ตัวกรองลีดจากลิงก์(s);
+    setFilterStatus(ก.กลุ่ม); setขั้นจากการ์ด(ก.การ์ด);
+  }, []);
   const [followUpDays, setFollowUpDays] = useState(0); // Smart filter: 0=off · 7/14/30 = ขาดติดต่อเกินกี่วัน
   // quick filter chips ถูกลบตามที่บอสสั่ง — state นี้ไม่มีใครตั้งค่าได้แล้ว จึงลบทิ้ง
   const [dTab, setDTab] = useState<"overview"|"quotation"|"history">("overview"); // แท็บในแผงลีด — รอบ 4 เหลือ 3 แท็บ
@@ -1269,7 +1276,7 @@ export default function LeadsPage() {
       on: ขั้นจากการ์ด == null && filterStatus === "OPEN" && followUpDays === 0, onClick: () => กดขั้น(null) },
     { kpi: "hq-pricing", label: ชื่อขั้น(2), value: ค่า(kpi, "hqPricing"), unit: "ราย · ส่งคำขอแล้ว รอ HQ ตีราคา", icon: Send, color: "#7C3AED", bg: "#F3E8FF",
       on: ขั้นจากการ์ด === 2, onClick: () => กดขั้น(2) },
-    { kpi: "hq-quoted", label: "ได้ราคาแล้ว รอทำใบ", value: ค่า(kpi, "hqQuotedNoDraft"), unit: `ราย · ${ชื่อขั้น(3)}`, icon: Inbox, color: "#16A34A", bg: "#E6F7EE",
+    { kpi: "hq-quoted", label: ชื่อขั้น(3), value: ค่า(kpi, "hqQuotedNoDraft"), unit: "ราย · ยังไม่ได้ทำใบเสนอราคา", icon: Inbox, color: "#16A34A", bg: "#E6F7EE",
       on: ขั้นจากการ์ด === 3, onClick: () => กดขั้น(3) },
     // ขั้นเสนอราคาลูกค้า (ยุบ 9 พ.ย. 69) = ทำใบแล้วยังไม่ส่ง + ส่งให้ลูกค้าแล้ว · ฐานนับ quoteStage (ใบ 0284)
     { kpi: "quote-stage", label: ชื่อขั้น(4), value: ค่า(kpi, "quoteStage"), unit: "ราย · ทำใบแล้ว / ส่งให้ลูกค้าแล้ว", icon: AlarmClock, color: "#EA580C", bg: "#FEF0E6",
@@ -1336,7 +1343,8 @@ export default function LeadsPage() {
         <KpiRow label="สรุปลูกค้าเป้าหมาย">
           {kpiCards.map(k => (
             <KpiCard key={k.kpi} kpi={k.kpi} label={k.label} value={นับ(k.value)} rawValue={k.value} unit={k.unit} icon={k.icon} color={k.color} bg={k.bg}
-              actionLabel={k.on ? "กดอีกครั้งเพื่อแสดงทั้งหมด" : "ดูรายการ"} onClick={k.onClick} />
+              /* การ์ด "เปิดอยู่" = สถานะเริ่มต้นของหน้า กดซ้ำไม่เปลี่ยนอะไร → ไม่ขึ้น "กดอีกครั้ง…" (รอบที่ 2 ข้อ 15 · แบบการ์ดทั้งหมดของหน้าลูกค้า) */
+              actionLabel={k.on && k.kpi !== "open" ? "กดอีกครั้งเพื่อแสดงทั้งหมด" : "ดูรายการ"} onClick={k.onClick} />
           ))}
         </KpiRow>
 
@@ -1366,7 +1374,7 @@ export default function LeadsPage() {
               ตั้งเกินไว้ = กินที่ฟรีจนแถบตกบรรทัดที่จอ 1440 */}
           {/* ค่าเริ่มต้น = กำลังดำเนินการ (ขั้น 1–4) · ลีดที่ปิดแล้วดูได้จากตัวเลือกปิดสำเร็จ/ปิดไม่สำเร็จ/ทั้งหมด */}
           <FilterSelect caption="กำลังดำเนินการ" all="OPEN" label={ช่อง.ขั้นตอน} value={filterStatus} onChange={setFilterStatus}
-            options={[{ v: "6", l: ชื่อขั้น(6) }, { v: "7", l: ชื่อขั้น(7) }, { v: "ALL", l: "ทั้งหมด" }]} />
+            options={[{ v: "1", l: ชื่อขั้น(1) }, { v: "6", l: ชื่อขั้น(6) }, { v: "7", l: ชื่อขั้น(7) }, { v: "ALL", l: "ทั้งหมด" }]} />{/* ขั้น 1 = บอสตอบ 2 ธ.ค. 69 (รอบที่ 2 C5) — ขั้น 2–4 มีการ์ดอยู่แล้ว */}
           <FilterSelect caption="ทุกผู้รับผิดชอบ" value={fAssignee} onChange={setFAssignee} all=""
             options={[...personsList.map(p=>({v:p,l:p})),
               ...ผู้รับผิดชอบที่ปิดแล้ว.filter(p => !personsList.includes(p)).map(p=>({v:p,l:`${p} (ปิดใช้งาน)`}))]} />
@@ -1404,7 +1412,7 @@ export default function LeadsPage() {
                   <col style={{width:"8%", minWidth:84}} />{/* มูลค่า */}
                   <col style={{width:"10%", minWidth:110}} />{/* ผู้รับผิดชอบ */}
                   {!hiddenCols.includes("activity") && <col style={{width:"8%", minWidth:104}} />}{/* กิจกรรมล่าสุด "28 ต.ค. 2569" เต็ม */}
-                  <col style={{width:"5%", minWidth:72}} />{/* ปุ่มดู · ลบ */}
+                  <col data-col="actions" style={{width:"5%", minWidth:72}} />{/* ปุ่มดู · ลบ — มือถือกว้างตายตัว (globals.css data-col · รอบที่ 2 ข้อ 25) */}
                 </colgroup>
                 <thead>
                   <tr>
@@ -1482,7 +1490,7 @@ export default function LeadsPage() {
                           <td data-cell="activity" style={{ fontSize:"0.72rem", color:"#6b7280", whiteSpace:"nowrap" }}>{lastActivity(l)}</td>
                         )}
                         {/* ── จัดการ: ปุ่มลัด (โทร / แก้ไข / ดูรายละเอียด) · WON = ป้ายลูกค้าแล้ว ── */}
-                        <td onClick={e => e.stopPropagation()}>
+                        <td onClick={e => e.stopPropagation()} data-row-actions>
                           <div style={{ display:"flex", alignItems:"center", gap:5, justifyContent:"flex-end" }}>
                             {done && l.status==="PAID" && (
                               <span title="ปิดการขายแล้ว" style={{ display:"inline-flex", alignItems:"center", gap:3, fontSize:"0.62rem", fontWeight:700, color:"#059669", marginRight:2 }}>
@@ -1740,8 +1748,8 @@ export default function LeadsPage() {
           if (apptSavingRef.current) return; // กันกดซ้ำระหว่างรอเลขนัดจาก DB (H8)
           if (!นัดบังคับ.ตรวจ([
             { key: "apptType", label: "ประเภทนัดหมาย", value: apptForm.type, ข้อความ: "เลือกประเภทนัดหมายก่อนบันทึก" },
-            { key: "apptDate", label: "วันที่", value: apptForm.date, ข้อความ: "ต้องระบุวันที่นัดหมาย" },
-            { key: "apptTime", label: "เวลา", value: apptForm.time, ข้อความ: "ต้องระบุเวลานัดหมาย" },
+            { key: "apptDate", label: "วันที่", value: apptForm.date, ข้อความ: "ต้องกรอกวันที่นัดหมาย" },
+            { key: "apptTime", label: "เวลา", value: apptForm.time, ข้อความ: "ต้องกรอกเวลานัดหมาย" },
           ])) return;
           setApptErr("");
           apptSavingRef.current = true; setApptSaving(true);

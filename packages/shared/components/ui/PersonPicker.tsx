@@ -66,6 +66,7 @@ export function PersonPicker({ value, onChange, style, placeholder = "เลื�
   const [persons, setPersons] = useState<ResponsiblePerson[]>([]);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const รายการRef = useRef<HTMLDivElement>(null);
 
   // โหลดพลาดต้องแจ้ง — ไม่งั้นรายการว่าง แล้วขึ้นข้อความ "ยังไม่มีผู้รับผิดชอบ" เหมือนทะเบียนว่างจริง
   // ผู้ใช้แยกไม่ออกว่า "ยังไม่ได้เพิ่มใคร" กับ "โหลดไม่สำเร็จ" (พบจากผลตรวจสอบระบบ 5 ส.ค. 69)
@@ -75,6 +76,13 @@ export function PersonPicker({ value, onChange, style, placeholder = "เลื�
     const onDoc = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
+  }, [open]);
+  // กางแล้วเลื่อนให้รายการเห็นครบ (รอบที่ 2 ข้อ 18 · 2 ธ.ค. 69): ในหน้าต่างเพิ่มลูกค้าเป้าหมาย ช่องนี้อยู่ท้ายฟอร์ม
+  //   รายการกางลงไปใต้แถบปุ่ม ยกเลิก/บันทึก จนเห็นแค่หัว "เลือกได้หลายคน" · เลื่อนกรอบที่เลื่อนได้ (ตัวฟอร์ม/หน้า) ให้รายการทั้งก้อนอยู่ในจอ
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => รายการRef.current?.scrollIntoView({ block: "nearest" }));
+    return () => cancelAnimationFrame(id);
   }, [open]);
 
   const names = value ? value.split(",").map(s => s.trim()).filter(Boolean) : [];
@@ -118,7 +126,7 @@ export function PersonPicker({ value, onChange, style, placeholder = "เลื�
       </button>
 
       {open && (
-        <div style={{
+        <div ref={รายการRef} data-person-picker-list style={{
           position: "absolute", top: "calc(100% + 4px)", left: 0, right: 0, zIndex: 50,
           background: "#fff", border: "1px solid #e5e7eb", borderRadius: 11,
           boxShadow: "0 12px 32px rgba(0,0,0,.14)", overflow: "hidden", maxHeight: 280, overflowY: "auto",

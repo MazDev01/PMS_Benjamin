@@ -344,7 +344,7 @@ test("[ui·hq] ฟอร์มผู้สนใจ: ชื่อ + เบอร
   await ฟอร์ม.getByRole("button", { name: "เพิ่มผู้สนใจ" }).click();
   await expect(ฟอร์ม, "ไม่บันทึก = หน้าต่างยังเปิด").toBeVisible();
   await expect(ฟอร์ม.locator("#pr-phone"), "เบอร์ว่าง = กรอบแดง").toHaveAttribute("aria-invalid", "true");
-  await expect(ฟอร์ม.locator("[data-field-error]"), "ข้อความใต้ช่องเบอร์").toHaveText(["ต้องระบุเบอร์โทร"]);
+  await expect(ฟอร์ม.locator("[data-field-error]"), "ข้อความใต้ช่องเบอร์").toHaveText(["ต้องกรอกเบอร์โทร"]);
   await expect(ฟอร์ม.locator("#pr-phone"), "เลื่อน/โฟกัสไปช่องแรกที่ขาด").toBeFocused();
   const { count } = await (await db(ADMIN)).from("dealer_prospects").select("id", { count: "exact", head: true }).eq("name", name);
   expect(count, "ต้องไม่มีแถวลงฐาน").toBe(0);

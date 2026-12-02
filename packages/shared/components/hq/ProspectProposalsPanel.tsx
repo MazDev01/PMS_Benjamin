@@ -9,7 +9,8 @@
 // ฟอร์ม (ProposalFormModal) และคำสั่ง พิมพ์/เปลี่ยนสถานะ/ลบ (useProposalActions) ใช้ชุดเดียวกับหน้ารวมใบเสนอ
 // ส่งแล้วแก้เนื้อหา/ลบไม่ได้ — ฐานข้อมูลบังคับ (0172) หน้าจอแค่ไม่เปิดปุ่มให้กด
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { FileText, Plus, Printer, Pencil, Trash2, CopyPlus } from "lucide-react";
+import Link from "next/link";
+import { FileText, Plus, Printer, Pencil, Trash2, CopyPlus, Wallet } from "lucide-react";
 import { proposals as proposalsRepo } from "@pms/shared/lib/data";
 import type { DealerPackageProposal, DealerProposalStatus, DealerProspect } from "@pms/shared/lib/data/types";
 import {
@@ -179,6 +180,12 @@ export function ProspectProposalsPanel({ prospect, editable, onChange, เปิ
                     {/* ตกลง + ชำระ (0208) — บันทึกการชำระได้เฉพาะใบที่ตอบรับ */}
                     {/* การชำระ: ดูอย่างเดียวที่นี่ — บันทึกรับชำระที่หน้าใบค่าแฟรนไชส์ที่เดียว (รอบ 4 · บอสตัดสิน 21 ต.ค. 69) */}
                     {p.status === "accepted" && <ProposalPaymentsBox proposal={p} editable={false} />}
+                    {/* ทางไปบันทึกการชำระ (บอสตอบ 2 ธ.ค. 69 · รอบที่ 2 C1): ผลทดลองใช้ระบบหาที่บันทึกไม่เจอในแผงนี้ — บันทึกเงินยังทำที่หน้าใบค่าแฟรนไชส์ที่เดียว */}
+                    {p.status === "accepted" && (
+                      <Link href={`/hq/proposals?open=${p.id}`} className="btn btn-sm btn-secondary" data-go-payment style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Wallet size={13} aria-hidden /> ไปบันทึกการชำระ
+                      </Link>
+                    )}
                   </div>
                 );
               })}

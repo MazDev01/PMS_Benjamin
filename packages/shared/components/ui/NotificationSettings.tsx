@@ -179,7 +179,9 @@ export function DealerRecipientsCard() {
   };
   const เพิ่ม = () => {
     const e = พิมพ์.trim().toLowerCase();
-    if (!รูปแบบอีเมลผู้รับ.test(e)) { setเตือน(`“${e || "(ว่าง)"}” รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com`); return; }
+    // ช่องว่าง = บอกให้พิมพ์ ไม่ใช่ "“(ว่าง)” รูปแบบอีเมลไม่ถูกต้อง" (รอบที่ 2 ข้อ 29 · 2 ธ.ค. 69) · คำเดียวกับช่องฝั่ง HQ (EmailListEditor ข้างบน)
+    if (!e) { setเตือน("พิมพ์อีเมลก่อนกดเพิ่ม"); return; }
+    if (!รูปแบบอีเมลผู้รับ.test(e)) { setเตือน(`“${e}” รูปแบบอีเมลไม่ถูกต้อง เช่น name@example.com`); return; }
     if (โดเมนเข้าระบบดีลเลอร์.test(e)) { setเตือน("อีเมลเข้าระบบของดีลเลอร์ไม่มีกล่องจดหมายจริง — ใช้อีเมลที่ติดต่อได้จริง"); return; }
     void ทำ("add", () => notificationsRepo.addRecipient(e), () => setพิมพ์(""));
   };

@@ -498,7 +498,7 @@ export function LeadQuotationsPanel({ lead, customer, onToast, openCreateSignal,
         {ใบHQของฟอร์ม ? (
           <>
             <div style={{ fontSize: "0.72rem", color: "#6b21a8", marginBottom: 6 }}>
-              ทำจากใบ HQ {ใบHQของฟอร์ม.quoteNo} · ยืนราคาถึง {ใบHQของฟอร์ม.validUntil ? วันไทยสั้น(ใบHQของฟอร์ม.validUntil) : "—"} — อายุใบนี้ไม่เกินวันนี้
+              ทำจากใบ HQ {ใบHQของฟอร์ม.quoteNo} · ยืนราคาถึง {ใบHQของฟอร์ม.validUntil ? วันไทยสั้น(ใบHQของฟอร์ม.validUntil) : "—"}{ใบHQของฟอร์ม.validUntil ? ` — ใบเสนอราคานี้ยืนราคาได้ไม่เกิน ${วันไทยสั้น(ใบHQของฟอร์ม.validUntil)}` : ""}
             </div>
             <HqMarkupEditor hqLines={ใบHQของฟอร์ม.lineItems} items={form.lineItems}
               readOnly={editing?.status === "won"}

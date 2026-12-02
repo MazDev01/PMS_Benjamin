@@ -72,9 +72,9 @@ export function ProspectActivityPanel({ prospect, activities, loaded, loadErr, e
   async function บันทึก() {
     if (!บังคับ.ตรวจ(โหมดนัดคุย ? [
       { key: "channel", label: "ช่องทาง", value: channel, ข้อความ: "ต้องเลือกช่องทางที่ติดต่อ" },
-      { key: "meetDate", label: "วันที่นัด", value: วันนัด, ข้อความ: "ต้องระบุวันที่นัดคุย" },
-      { key: "meetTime", label: "เวลา", value: เวลานัด, ข้อความ: "ต้องระบุเวลานัดคุย" },
-      { key: "meetPlace", label: "สถานที่", value: สถานที่, ข้อความ: "ต้องระบุสถานที่นัดคุย" },
+      { key: "meetDate", label: "วันที่นัด", value: วันนัด, ข้อความ: "ต้องกรอกวันที่นัดคุย" },
+      { key: "meetTime", label: "เวลา", value: เวลานัด, ข้อความ: "ต้องกรอกเวลานัดคุย" },
+      { key: "meetPlace", label: "สถานที่", value: สถานที่, ข้อความ: "ต้องกรอกสถานที่นัดคุย" },
     ] : [
       { key: "channel", label: "ช่องทาง", value: channel, ข้อความ: "ต้องเลือกช่องทางที่ติดต่อ" },
       { key: "body", label: "คุยอะไรไป", value: body, ข้อความ: "ต้องบันทึกว่าคุยอะไรไป" },
