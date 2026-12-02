@@ -138,7 +138,7 @@ export function DealerCredentialsCard({ dealer }: { dealer: DealerRow }) {
     return () => { alive = false; };
   }, [dealer.code]);
 
-  // สิทธิ์แก้อีเมล/รหัสผ่านเอง (2 ครั้ง) — HQ เห็นว่าใช้ไปเท่าไร และคืนสิทธิ์ได้ (บอสสั่ง 15 ก.ย. 69)
+  // สิทธิ์แก้อีเมลเข้าระบบเอง (2 ครั้ง · รหัสผ่านไม่จำกัด ไม่นับ — บอสตัดสิน 1 ธ.ค. 69) — HQ เห็นว่าใช้ไปเท่าไร และคืนสิทธิ์ได้ (บอสสั่ง 15 ก.ย. 69)
   const [สิทธิ์, setสิทธิ์] = useState<{ used: number; limit: number } | null>(null);
   const [กำลังคืน, setกำลังคืน] = useState(false);
   const จัดการได้ = can("dealers:manage");
@@ -152,8 +152,8 @@ export function DealerCredentialsCard({ dealer }: { dealer: DealerRow }) {
   async function คืนสิทธิ์() {
     if (!สิทธิ์ || สิทธิ์.used === 0) return;
     const ตกลง = await ยืนยัน({
-      หัวข้อ: `คืนสิทธิ์แก้อีเมล/รหัสผ่านเองให้ "${dealer.name}"?`,
-      รายละเอียด: `ประวัติการเปลี่ยนเดิมยังอยู่ แค่เริ่มนับใหม่ — ดีลเลอร์แก้เองได้อีก ${สิทธิ์.limit} ครั้ง`,
+      หัวข้อ: `คืนสิทธิ์แก้อีเมลเองให้ "${dealer.name}"?`,
+      รายละเอียด: `ประวัติการเปลี่ยนเดิมยังอยู่ แค่เริ่มนับใหม่ — ดีลเลอร์แก้อีเมลเองได้อีก ${สิทธิ์.limit} ครั้ง (รหัสผ่านเปลี่ยนเองได้ไม่จำกัดอยู่แล้ว)`,
       ปุ่มตกลง: "คืนสิทธิ์",
     });
     if (!ตกลง) return;
@@ -162,7 +162,7 @@ export function DealerCredentialsCard({ dealer }: { dealer: DealerRow }) {
     setกำลังคืน(false);
     if (!r.ok) { แจ้งพลาด(r.error); return; }
     setสิทธิ์(s => s && { ...s, used: 0 });
-    แจ้งสำเร็จ(`คืนสิทธิ์แก้เองให้ "${dealer.name}" แล้ว — แก้เองได้อีก ${สิทธิ์.limit} ครั้ง`);
+    แจ้งสำเร็จ(`คืนสิทธิ์แก้อีเมลเองให้ "${dealer.name}" แล้ว — แก้อีเมลเองได้อีก ${สิทธิ์.limit} ครั้ง`);
   }
 
   // ⚠️ อีเมลของสาขาโหลดมาทีหลัง (ต้องถามเซิร์ฟเวอร์ ห้ามเดาจากรหัสสาขา)
@@ -264,14 +264,14 @@ export function DealerCredentialsCard({ dealer }: { dealer: DealerRow }) {
       {สิทธิ์ && (
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: "1px solid #eef1f5" }}>
           <div style={{ fontSize: "0.74rem", color: "#374151" }} data-testid="self-quota">
-            ดีลเลอร์แก้อีเมล/รหัสผ่านเองไปแล้ว <b>{สิทธิ์.used} / {สิทธิ์.limit}</b> ครั้ง
-            {สิทธิ์.used >= สิทธิ์.limit && <span style={{ color: "#b45309", fontWeight: 700 }}> · ครบแล้ว ครั้งต่อไปต้องขออนุมัติ</span>}
+            ดีลเลอร์แก้อีเมลเองไปแล้ว <b>{สิทธิ์.used} / {สิทธิ์.limit}</b> ครั้ง · เปลี่ยนรหัสผ่านเองได้ไม่จำกัด
+            {สิทธิ์.used >= สิทธิ์.limit && <span style={{ color: "#b45309", fontWeight: 700 }}> · ครบแล้ว แก้อีเมลครั้งต่อไปต้องขออนุมัติ</span>}
           </div>
           <button onClick={() => void คืนสิทธิ์()} disabled={กำลังคืน || สิทธิ์.used === 0}
             style={{ padding: "8px 14px", borderRadius: 9, border: "1px solid #d5dbe4", background: "#fff", color: "#003366",
               fontSize: "0.76rem", fontWeight: 700, fontFamily: "inherit",
               cursor: กำลังคืน || สิทธิ์.used === 0 ? "not-allowed" : "pointer", opacity: กำลังคืน || สิทธิ์.used === 0 ? 0.6 : 1 }}>
-            {กำลังคืน ? "กำลังคืนสิทธิ์…" : "คืนสิทธิ์แก้เอง"}
+            {กำลังคืน ? "กำลังคืนสิทธิ์…" : "คืนสิทธิ์แก้อีเมลเอง"}
           </button>
         </div>
       )}

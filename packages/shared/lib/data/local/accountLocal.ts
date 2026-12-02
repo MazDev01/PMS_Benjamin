@@ -1,13 +1,14 @@
 // ── บัญชีเข้าระบบของดีลเลอร์ — ฉบับโหมดเดโม (ทำงานในเครื่องผู้ใช้ ไม่ต่อฐานข้อมูล) ──
 //
 // โหมดเดโมไม่มีระบบยืนยันตัวตนจริง จึงจำลอง "กติกา" ให้ครบเพื่อให้ทดลองใช้ได้เหมือนของจริง:
-//   • ดีลเลอร์แก้เองได้ 2 ครั้งตลอดอายุบัญชี · ครั้งที่ 3 ขึ้นไปต้องรอสำนักงานใหญ่อนุมัติ
+//   • เปลี่ยนรหัสผ่านได้ไม่จำกัด · แก้อีเมลเองได้ 2 ครั้งตลอดอายุบัญชี · ครั้งที่ 3 ขึ้นไปต้องรอสำนักงานใหญ่อนุมัติ (กติกากลาง accountQuota.ts · บอสตัดสิน 1 ธ.ค. 69)
 //   • ทุกครั้งที่เปลี่ยน สำนักงานใหญ่เห็นในหน้าดีลเลอร์ (คำขอ/ประวัติ) และเปิดดูรหัสได้
 //
 // ⚠️ ที่นี่เก็บรหัสไว้ในเครื่องของผู้ใช้เอง (localStorage) เพราะเดโมไม่มีเซิร์ฟเวอร์
 //    โหมดจริง (supabase/api) จะยิงไปที่ API ของสำนักงานใหญ่แทน — ดู accountRemote.ts
 
 import type { AccountChangeResult, AccountRequest, AccountState } from "../ports";
+import { SELF_EMAIL_LIMIT, นับโควตาไหม, ต้องขออนุมัติ, ข้อความเปลี่ยนสำเร็จ, ข้อความเป็นคำขอ } from "../../accountQuota";
 
 const CHANGES_KEY = "dealer_account_changes_v1";
 const REQUESTS_KEY = "dealer_account_requests_v1";
@@ -16,12 +17,12 @@ const EMAILS_KEY = "dealer_account_emails_v1";
 const REVEAL_KEY = "dealer_account_reveal_codes_v1";
 export const ACCOUNT_EVENT = "bpms-account-updated";
 
-/** เพดานจำนวนครั้งที่ดีลเลอร์แก้เองได้ — เกินนี้ต้องขออนุมัติทุกครั้ง */
-export const SELF_CHANGE_LIMIT = 2;
+/** เพดานจำนวนครั้งที่ดีลเลอร์แก้อีเมลเองได้ — เกินนี้ต้องขออนุมัติทุกครั้ง (รหัสผ่านไม่จำกัด) */
+export const SELF_CHANGE_LIMIT = SELF_EMAIL_LIMIT;
 
 /** resetAt = สำนักงานใหญ่คืนสิทธิ์แล้ว — แถวยังอยู่เป็นประวัติ แต่ไม่นับโควตา */
 type ChangeRow = { dealerCode: string; kind: AccountRequest["kind"]; at: string; bySelf: boolean; newEmail?: string; resetAt?: string };
-const นับโควตา = (c: ChangeRow, dealerCode: string) => c.dealerCode === dealerCode && c.bySelf && !c.resetAt;
+const นับโควตา = (c: ChangeRow, dealerCode: string) => c.dealerCode === dealerCode && c.bySelf && !c.resetAt && นับโควตาไหม(c.kind);
 
 function read<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -94,13 +95,10 @@ export const accountLocal = {
     const ใช้ไป = changes().filter(c => นับโควตา(c, dealerCode)).length;
     const at = new Date().toISOString();
 
-    if (ใช้ไป < SELF_CHANGE_LIMIT) {
+    if (!ต้องขออนุมัติ(kind, ใช้ไป)) {
       ใช้ผล(dealerCode, email, password);
       write(CHANGES_KEY, [...changes(), { dealerCode, kind, at, bySelf: true, newEmail: email }]);
-      return {
-        applied: true, pending: false,
-        message: `เปลี่ยนเรียบร้อย — เหลือสิทธิ์แก้เองอีก ${Math.max(0, SELF_CHANGE_LIMIT - ใช้ไป - 1)} ครั้ง · สำนักงานใหญ่จะเห็นการเปลี่ยนนี้`,
-      };
+      return { applied: true, pending: false, message: ข้อความเปลี่ยนสำเร็จ(kind, ใช้ไป) };
     }
 
     // เกินโควตา → เก็บเป็นคำขอ ยังไม่มีผลจนกว่าสำนักงานใหญ่จะอนุมัติ
@@ -113,7 +111,7 @@ export const accountLocal = {
     write(`${SECRETS_KEY}:pending`, { ...read<Record<string, string>>(`${SECRETS_KEY}:pending`, {}), [id]: password ?? "" });
     return {
       applied: false, pending: true,
-      message: "ใช้สิทธิ์แก้เองครบแล้ว — ส่งคำขอให้สำนักงานใหญ่อนุมัติแล้ว การเปลี่ยนจะมีผลเมื่อได้รับอนุมัติ",
+      message: ข้อความเป็นคำขอ,
     };
   },
 

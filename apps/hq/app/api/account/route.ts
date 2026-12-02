@@ -10,7 +10,8 @@
 //      — ห้ามเชื่อรหัสสาขาที่ส่งมากับคำขอ
 //   2) ต้องกรอกรหัสผ่านปัจจุบันถูกต้อง (ยืนยันด้วยการล็อกอินซ้ำ) — กันคนที่มานั่งหน้าจอที่เปิดค้าง
 //   3) จำกัดความถี่ · บันทึก audit ทุกครั้ง (สำนักงานใหญ่ต้องรู้ว่าใครเปลี่ยนอะไรเมื่อไหร่)
-//   4) แก้เองได้ 2 ครั้งตลอดอายุบัญชี — ครั้งที่ 3 ขึ้นไปกลายเป็น "คำขอ" ที่ยังไม่มีผล
+//   4) เปลี่ยนรหัสผ่านได้ไม่จำกัด · แก้อีเมลเองได้ 2 ครั้งตลอดอายุบัญชี — ครั้งที่ 3 ขึ้นไปกลายเป็น "คำขอ" ที่ยังไม่มีผล
+//      (บอสตัดสิน 1 ธ.ค. 69 "รหัสผ่านไม่จำกัด อีเมลคง 2 ครั้ง" · กติกากลาง lib/accountQuota.ts · เดิมนับทุกการเปลี่ยนรวมกัน)
 //   5) เข้าระบบครั้งแรก (บัญชีที่ HQ สร้างให้) ต้องตั้งรหัสใหม่ก่อน — ครั้งนั้นไม่นับสิทธิ์ข้อ 4 (บอสสั่ง 15 ก.ย. 69)
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -22,14 +23,15 @@ import { ตรวจรหัสผ่านใหม่ } from "@pms/shared/li
 import { สถานะอีเมลติดต่อ, ส่งโค้ดยืนยันอีเมล, ยืนยันโค้ดอีเมล, ส่งโค้ดผู้รับแจ้งเตือน, ยืนยันโค้ดผู้รับแจ้งเตือน, ส่งอีเมลทดสอบ } from "@pms/shared/server/contactEmail";
 import { ตั้งค่าไม่ครบ } from "@pms/shared/lib/configMissing";
 import { อีเมลซ้ำ } from "@pms/shared/lib/emailTaken";
+import { SELF_EMAIL_LIMIT, ชนิดที่นับโควตา, ต้องขออนุมัติ, ข้อความเปลี่ยนสำเร็จ, ข้อความเป็นคำขอ } from "@pms/shared/lib/accountQuota";
 
 export const runtime = "nodejs";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
-/** จำนวนครั้งที่ดีลเลอร์แก้เองได้ตลอดอายุบัญชี — ต้องตรงกับฝั่งหน้าจอ (accountLocal.SELF_CHANGE_LIMIT) */
-const SELF_LIMIT = 2;
+/** จำนวนครั้งที่ดีลเลอร์แก้อีเมลเองได้ตลอดอายุบัญชี — กติกากลางตัวเดียวกับหน้าจอ/โหมดตัวอย่าง (accountQuota.ts) */
+const SELF_LIMIT = SELF_EMAIL_LIMIT;
 
 /** แอปดีลเลอร์อยู่คนละที่อยู่กับแอปนี้ → ต้องอนุญาตข้ามต้นทางให้เฉพาะที่อยู่ที่เราตั้งไว้เท่านั้น */
 function corsHeaders(req: NextRequest): Record<string, string> {
@@ -107,8 +109,9 @@ class ยังไม่ได้ติดตั้ง extends Error {}
 async function สรุปสถานะ(admin: SupabaseClient, dealerCode: string, email: string) {
   const [changes, pendingRes, rejectedRes, lastChangeRes] = await Promise.all([
     admin.from("dealer_account_changes")
-      // สำนักงานใหญ่คืนสิทธิ์แล้ว (quota_reset_at · 0177) = ไม่นับ แต่ประวัติยังอยู่
-      .select("id", { count: "exact", head: true }).eq("dealer_code", dealerCode).eq("by_self", true).is("quota_reset_at", null),
+      // สำนักงานใหญ่คืนสิทธิ์แล้ว (quota_reset_at · 0177) = ไม่นับ แต่ประวัติยังอยู่ · นับเฉพาะการเปลี่ยนอีเมล (รหัสผ่านไม่จำกัด · 1 ธ.ค. 69)
+      .select("id", { count: "exact", head: true }).eq("dealer_code", dealerCode).eq("by_self", true).is("quota_reset_at", null)
+      .in("kind", [...ชนิดที่นับโควตา]),
     admin.from("dealer_account_requests")
       .select("id, dealer_code, kind, new_email, status, requested_at")
       .eq("dealer_code", dealerCode).eq("status", "pending").maybeSingle(),
@@ -258,8 +261,8 @@ export const POST = withErrors("dealer-account-change", async (req: NextRequest)
     return json(req, { error: อีเมลซ้ำ }, 400);
   }
 
-  // ── เกินโควตา → เก็บเป็นคำขอ ยังไม่แตะบัญชีจริง ──
-  if (สถานะ.selfChangesUsed >= SELF_LIMIT) {
+  // ── แก้อีเมลเกินโควตา → เก็บเป็นคำขอ ยังไม่แตะบัญชีจริง (เปลี่ยนรหัสผ่านอย่างเดียวไม่นับโควตา มีผลทันทีเสมอ) ──
+  if (ต้องขออนุมัติ(kind, สถานะ.selfChangesUsed)) {
     if (รหัสใหม่ && !dealerSecretReady()) {
       return json(req, { error: "ระบบยังไม่พร้อมรับคำขอเปลี่ยนรหัสผ่าน — ติดต่อสำนักงานใหญ่" }, 501);
     }
@@ -275,7 +278,7 @@ export const POST = withErrors("dealer-account-change", async (req: NextRequest)
     await auditLog(admin, { name, role: "DEALER" }, "ดีลเลอร์ขอเปลี่ยนบัญชีเข้าระบบ", `${dealerCode}${อีเมลใหม่ ? ` · ${อีเมลใหม่}` : ""}`);
     return json(req, {
       applied: false, pending: true,
-      message: "ใช้สิทธิ์แก้เองครบแล้ว — ส่งคำขอให้สำนักงานใหญ่อนุมัติแล้ว การเปลี่ยนจะมีผลเมื่อได้รับอนุมัติ",
+      message: ข้อความเป็นคำขอ,
     });
   }
 
@@ -310,9 +313,5 @@ export const POST = withErrors("dealer-account-change", async (req: NextRequest)
     kind === "email" ? "ดีลเลอร์เปลี่ยนอีเมลเข้าระบบเอง" : kind === "password" ? "ดีลเลอร์เปลี่ยนรหัสผ่านเอง" : "ดีลเลอร์เปลี่ยนอีเมลและรหัสผ่านเอง",
     `${dealerCode}${อีเมลใหม่ ? ` · ${อีเมลใหม่}` : ""}`);
 
-  const เหลือ = Math.max(0, SELF_LIMIT - สถานะ.selfChangesUsed - 1);
-  return json(req, {
-    applied: true, pending: false,
-    message: `เปลี่ยนเรียบร้อย — เหลือสิทธิ์แก้เองอีก ${เหลือ} ครั้ง · สำนักงานใหญ่จะเห็นการเปลี่ยนนี้`,
-  });
+  return json(req, { applied: true, pending: false, message: ข้อความเปลี่ยนสำเร็จ(kind, สถานะ.selfChangesUsed) });
 });
