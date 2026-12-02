@@ -21,6 +21,7 @@ import { REAL_BACKEND } from "@pms/shared/lib/data/config";
 import { sbSignOutLocal } from "@pms/shared/lib/supabaseAuth";
 import { fmtISOToThai } from "@pms/shared/lib/mock";
 import { FieldLabel, FieldError, useRequiredFields } from "@pms/shared/components/ui/FieldLabel";
+import { ข้อความสิทธิ์แก้เอง } from "@pms/shared/lib/accountQuota";
 
 const กล่อง: React.CSSProperties = {
   background: "#F8FAFC", border: "1px solid #E7EDF4", borderRadius: 12, padding: "12px 14px",
@@ -50,10 +51,11 @@ function ไทล์({ ไอคอน: Ico, หัวข้อ, รอง, onC
   หัวข้อ: string; รอง: string; onClick: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick}
+    // คลาสกลาง .card-click (globals.css): ชี้แล้วพื้น/ขอบเท่า .btn-secondary:hover + เคอร์เซอร์มือ (บอสสั่ง 1 ธ.ค. 69)
+    //   ห้ามใส่ background/border/cursor แบบ inline — inline ชนะคลาส ชี้แล้วสีไม่เปลี่ยน
+    <button type="button" onClick={onClick} className="card-click" data-card-click
       style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left",
-        background: "#fff", border: "1px solid #E7EDF4", borderRadius: 12, padding: "13px 14px",
-        cursor: "pointer", fontFamily: "inherit" }}>
+        borderRadius: 12, padding: "13px 14px", fontFamily: "inherit" }}>
       <span style={{ width: 34, height: 34, borderRadius: 10, background: "#EEF4FB", display: "flex",
         alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
         <Ico size={15} color="#003366" />
@@ -112,9 +114,7 @@ export function DealerAccountSummary({ dealerCode, currentEmail, onOpen }: {
           {/* ปุ่มเดียว — ทางเข้าอยู่ติดกับสิ่งที่จะไปแก้ (แยกสองปุ่มไม่ช่วย เพราะกดแล้วไปหน้าเดียวกัน) */}
           <div>
         <ไทล์ ไอคอน={KeyRound} หัวข้อ="เปลี่ยนอีเมล / รหัสผ่าน"
-          รอง={เหลือ === 0 ? "ใช้สิทธิ์แก้เองครบแล้ว — ครั้งต่อไปต้องขออนุมัติจากสำนักงานใหญ่"
-            : เหลือ == null ? "เปลี่ยนบัญชีเข้าระบบเพื่อความปลอดภัย"
-            : `เปลี่ยนบัญชีเข้าระบบ · แก้เองได้อีก ${เหลือ} ครั้ง`}
+          รอง={เหลือ == null ? "เปลี่ยนบัญชีเข้าระบบเพื่อความปลอดภัย" : ข้อความสิทธิ์แก้เอง(เหลือ)}
           onClick={onOpen} />
           </div>
         </div>
@@ -132,7 +132,7 @@ export function DealerAccountSummary({ dealerCode, currentEmail, onOpen }: {
           </span>
           <span style={{ display: "block", fontSize: "0.68rem", color: "#475569", marginTop: 2 }}>
             {โหลดพลาด ? โหลดพลาด
-              : state?.pending ? "การเปลี่ยนจะมีผลเมื่อได้รับอนุมัติ — ระหว่างนี้ใช้อีเมล/รหัสเดิมเข้าระบบได้ตามปกติ"
+              : state?.pending ? "อีเมลจะเปลี่ยนเมื่อได้รับอนุมัติ — ระหว่างนี้ใช้อีเมลเดิมเข้าระบบได้ · เปลี่ยนรหัสผ่านได้ตามปกติ"
               : "อย่าเปิดเผยรหัสผ่านให้ผู้อื่น และเปลี่ยนรหัสผ่านสม่ำเสมอ"}
           </span>
         </span>
@@ -191,9 +191,12 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
   //   ลืมรหัสผ่าน = ติดต่อสำนักงานใหญ่ · HQ ดูรหัสให้ได้ที่หน้ารายละเอียดดีลเลอร์ (DealerCredentialsCard)
 
   const เหลือ = state ? Math.max(0, state.selfChangesLimit - state.selfChangesUsed) : null;
+  // แก้อีเมลครบโควตา = อีเมลต้องเป็นคำขอ · รหัสผ่านไม่จำกัด บันทึกได้ทันทีเสมอ (บอสตัดสิน 1 ธ.ค. 69 · accountQuota.ts)
   const ต้องขออนุมัติ = เหลือ === 0;
   const มีคำขอค้าง = !!state?.pending;
+  // คำขอแก้อีเมลค้าง = ล็อกเฉพาะก้อนอีเมล · รหัสผ่านเปลี่ยนได้ตามปกติ (บอสตัดสิน 2 ธ.ค. 69 · เดิมล็อกทั้งสองก้อน)
   const ล็อก = !!busy || มีคำขอค้าง || !!โหลดพลาด;
+  const ล็อกรหัส = !!busy || !!โหลดพลาด;
   const ปุ่ม = ต้องขออนุมัติ ? "ส่งคำขอ" : "บันทึก";
 
   // ช่องบังคับ (บอสสั่ง 4 พ.ย. 69 · ตัวกลาง) — ว่าง = กรอบแดง + ข้อความใต้ช่อง + โฟกัสช่องแรก · ข้อความข้างปุ่มคงเดิม
@@ -293,15 +296,13 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
         </div>
       </div>
 
-      {/* สิทธิ์ที่เหลือ — ใช้ร่วมกันทั้งสองก้อน (โควตานับรวมกัน) */}
+      {/* สิทธิ์ที่เหลือ — นับเฉพาะการแก้อีเมล · รหัสผ่านไม่จำกัด (บอสตัดสิน 1 ธ.ค. 69 · เดิมนับรวมกันทั้งสองอย่าง) */}
       <div style={{ display: "flex", alignItems: "center", gap: 7, fontSize: "0.7rem", marginBottom: 14,
         color: โหลดพลาด || ต้องขออนุมัติ ? "#b45309" : "#64748B" }}>
         {โหลดพลาด || ต้องขออนุมัติ ? <ShieldCheck size={12} /> : <Lock size={12} />}
         {โหลดพลาด ? โหลดพลาด
           : state == null ? "กำลังอ่านสถานะบัญชี…"
-          : ต้องขออนุมัติ
-            ? "ใช้สิทธิ์แก้เองครบแล้ว — การเปลี่ยนครั้งต่อไปต้องรอสำนักงานใหญ่อนุมัติก่อนจึงมีผล"
-            : `แก้อีเมล/รหัสผ่านเองได้อีก ${เหลือ} ครั้ง (นับรวมกันทั้งสองอย่าง) · ทุกครั้งที่เปลี่ยน สำนักงานใหญ่จะเห็น`}
+          : `${ข้อความสิทธิ์แก้เอง(เหลือ ?? 0)} · ทุกครั้งที่เปลี่ยน สำนักงานใหญ่จะเห็น`}
       </div>
 
       {มีคำขอค้าง && (
@@ -310,7 +311,7 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
           <Clock size={13} />
           <span>
             ส่งคำขอเปลี่ยนบัญชีให้สำนักงานใหญ่แล้ว ({fmtISOToThai(String(state?.pending?.requestedAt ?? "").slice(0, 10))})
-            — รอผลอนุมัติ ยังใช้อีเมล/รหัสเดิมเข้าระบบได้ตามปกติ
+            — รอผลอนุมัติ ยังใช้อีเมลเดิมเข้าระบบได้ · เปลี่ยนรหัสผ่านได้ตามปกติ (ไม่ต้องรออนุมัติ)
           </span>
         </div>
       )}
@@ -358,29 +359,29 @@ export function DealerAccountForm({ dealerCode, currentEmail, focus }: {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
           <div>
             <FieldLabel htmlFor="ac-pw-current" required>รหัสผ่านปัจจุบัน</FieldLabel>
-            <input id="ac-pw-current" className="form-input" type="password" value={pwCurrent} disabled={ล็อก}
+            <input id="ac-pw-current" className="form-input" type="password" value={pwCurrent} disabled={ล็อกรหัส}
               onChange={e => { setPwCurrent(e.target.value.replace(/\s/g, "")); บังคับรหัส.ล้าง("current"); }} {...บังคับรหัส.ผูก("current")} aria-label="รหัสผ่านปัจจุบัน"
               placeholder="ยืนยันตัวตนก่อนเปลี่ยน" autoComplete="current-password" />
             <FieldError>{บังคับรหัส.ผิด.current}</FieldError>
           </div>
           <div>
             <FieldLabel htmlFor="ac-pw-new" required>รหัสผ่านใหม่</FieldLabel>
-            <input id="ac-pw-new" className="form-input" type="password" value={pw} disabled={ล็อก}
+            <input id="ac-pw-new" className="form-input" type="password" value={pw} disabled={ล็อกรหัส}
               onChange={e => { setPw(e.target.value.replace(/\s/g, "")); บังคับรหัส.ล้าง("new"); }} {...บังคับรหัส.ผูก("new")} aria-label="รหัสผ่านใหม่"
               placeholder="อย่างน้อย 8 ตัวอักษร" autoComplete="new-password" />
             <FieldError>{บังคับรหัส.ผิด.new}</FieldError>
           </div>
           <div>
             <FieldLabel htmlFor="ac-pw-confirm" required>ยืนยันรหัสผ่านใหม่</FieldLabel>
-            <input id="ac-pw-confirm" className="form-input" type="password" value={pw2} disabled={ล็อก}
+            <input id="ac-pw-confirm" className="form-input" type="password" value={pw2} disabled={ล็อกรหัส}
               onChange={e => { setPw2(e.target.value.replace(/\s/g, "")); บังคับรหัส.ล้าง("confirm"); }} {...บังคับรหัส.ผูก("confirm")} aria-label="ยืนยันรหัสผ่านใหม่"
               placeholder="พิมพ์รหัสใหม่อีกครั้ง" autoComplete="new-password" />
             <FieldError>{บังคับรหัส.ผิด.confirm}</FieldError>
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12, flexWrap: "wrap" }}>
-          <button type="button" className="btn btn-primary btn-md" disabled={ล็อก} onClick={เปลี่ยนรหัสผ่าน}>
-            <KeyRound size={13} /> {ปุ่ม}รหัสผ่านใหม่
+          <button type="button" className="btn btn-primary btn-md" disabled={ล็อกรหัส} onClick={เปลี่ยนรหัสผ่าน}>
+            <KeyRound size={13} /> บันทึกรหัสผ่านใหม่
           </button>
           {msgPw && <span style={{ fontSize: "0.74rem", fontWeight: 600, color: msgPw.ok ? "#059669" : "#dc2626" }}>{msgPw.text}</span>}
         </div>

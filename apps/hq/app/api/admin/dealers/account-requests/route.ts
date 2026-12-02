@@ -1,18 +1,17 @@
 // ── คำขอเปลี่ยนบัญชีเข้าระบบจากดีลเลอร์ — ฝั่งสำนักงานใหญ่ (อนุมัติ/ปฏิเสธ) ──────────
 //
-// ดีลเลอร์แก้อีเมล/รหัสผ่านเองได้ 2 ครั้งตลอดอายุบัญชี (ดู /api/account)
-// ครั้งที่ 3 เป็นต้นไปจะกลายเป็น "คำขอ" ที่ยังไม่มีผล — ต้องอนุมัติที่นี่ก่อน
+// ดีลเลอร์แก้อีเมลเองได้ 2 ครั้งตลอดอายุบัญชี · รหัสผ่านไม่จำกัด (ดู /api/account · accountQuota.ts)
+// แก้อีเมลครั้งที่ 3 เป็นต้นไปจะกลายเป็น "คำขอ" ที่ยังไม่มีผล — ต้องอนุมัติที่นี่ก่อน
 //
-// อนุมัติแล้วมีผลทันที: ระบบเปลี่ยนอีเมล/รหัสผ่านให้ตามที่ขอ แล้วเก็บสำเนารหัสไว้ให้ HQ เปิดดูได้
+// อนุมัติแล้วมีผลทันที: ระบบเปลี่ยนอีเมลให้ตามที่ขอ · รหัสผ่านไม่ผ่านการอนุมัติ (บอสตัดสิน 2 ธ.ค. 69)
+//   คำขอใหม่ไม่มีรหัสผ่านแล้ว · รหัสในคำขอเก่าไม่ถูกใช้ (ไม่ทับรหัสที่ดีลเลอร์เปลี่ยนเองระหว่างรอ)
 // ปฏิเสธ = ไม่แตะบัญชี แต่บันทึกไว้ว่าใครปฏิเสธเพราะอะไร
 
 import { NextResponse, type NextRequest } from "next/server";
 import { checkRateLimit } from "@pms/shared/lib/rateLimit";
 import { bad, authorizeAdmin, auditLog, withErrors, findDealerAccount, อีเมลถูกใช้แล้ว } from "@pms/shared/lib/adminRoute";
-import { decryptSecret, dealerSecretReady } from "@pms/shared/lib/dealerSecret";
-import { ตรวจรหัสผ่านใหม่ } from "@pms/shared/lib/passwordRule";
-import { ตั้งค่าไม่ครบ } from "@pms/shared/lib/configMissing";
 import { อีเมลซ้ำ } from "@pms/shared/lib/emailTaken";
+import { ผลเมื่ออนุมัติ, type ชนิดการเปลี่ยน } from "@pms/shared/lib/accountQuota";
 
 export const runtime = "nodejs";
 
@@ -79,7 +78,7 @@ export const PATCH = withErrors("decide-account-request", async (req: NextReques
   if (action !== "approve" && action !== "reject") return bad(400, "ข้อมูลที่ส่งมาไม่ครบ — โหลดหน้าใหม่แล้วลองอีกครั้ง");
 
   const { data: ใบ, error: readErr } = await admin.from("dealer_account_requests")
-    .select("id, dealer_code, kind, new_email, secret, status").eq("id", id).maybeSingle();
+    .select("id, dealer_code, kind, new_email, status").eq("id", id).maybeSingle();
   if (readErr) {
     console.error(`[account-requests] อ่านคำขอ ${id} ไม่สำเร็จ`, readErr);
     return bad(503, "อ่านคำขอไม่สำเร็จชั่วคราว — ลองใหม่อีกครั้ง");
@@ -121,15 +120,10 @@ export const PATCH = withErrors("decide-account-request", async (req: NextReques
     const found = await findDealerAccount(admin, code);
     if (!found.ok) return found.res;
 
-    let รหัสใหม่ = "";
-    if (ใบ.secret) {
-      if (!dealerSecretReady()) return bad(501, ตั้งค่าไม่ครบ("DEALER_SECRET_KEY", "dealer-account-requests"));
-      รหัสใหม่ = decryptSecret(String(ใบ.secret)) ?? "";
-      if (!รหัสใหม่) return bad(500, "ถอดรหัสคำขอไม่สำเร็จ — ให้ดีลเลอร์ส่งคำขอใหม่");
-      // คำขอเก่าที่ส่งมาก่อนมีกติกากลาง อาจมีรหัสที่ใช้เข้าระบบไม่ได้จริง (เช่น มีช่องว่าง)
-      const ผิดกติกา = ตรวจรหัสผ่านใหม่(รหัสใหม่);
-      if (ผิดกติกา) return bad(400, `รหัสผ่านในคำขอนี้ใช้ไม่ได้ (${ผิดกติกา}) — ปฏิเสธคำขอแล้วให้ดีลเลอร์ส่งใหม่`);
-    }
+    // รหัสผ่านไม่ผ่านการอนุมัติในทุกกรณี (บอสตัดสิน 2 ธ.ค. 69) — รหัสในคำขอเก่า (both/password ก่อนรุ่นนี้) ไม่ถูกใช้
+    //   ดีลเลอร์อาจเปลี่ยนรหัสเองไปแล้วหลังยื่นคำขอ · เอารหัสเก่าในคำขอไปทับ = ดีลเลอร์เข้าระบบด้วยรหัสปัจจุบันไม่ได้
+    //   อนุมัติ = มีผลเฉพาะอีเมล · คำขอรหัสผ่านอย่างเดียว = ปิดคำขอโดยไม่แตะบัญชี (ข้อความบนจอ HQ: accountQuota.ข้อความอนุมัติ)
+    const มีผล = ผลเมื่ออนุมัติ(ใบ.kind as ชนิดการเปลี่ยน);
 
     // อีเมลซ้ำ = คำขอนี้อนุมัติไม่ได้ ต้องบอกให้ชัด (ระบบยืนยันตัวตนตอบ 500 เนื้อความว่าง จับจากข้อความไม่ได้)
     if (อีเมลใหม่ && (await อีเมลถูกใช้แล้ว(SUPABASE_URL, SERVICE_KEY, อีเมลใหม่, found.id)) === true) {
@@ -142,10 +136,9 @@ export const PATCH = withErrors("decide-account-request", async (req: NextReques
     const ติด = await จองคำขอ("approved");
     if (ติด) return ติด;
 
-    const { error: upErr } = await admin.auth.admin.updateUserById(found.id, {
-      ...(รหัสใหม่ ? { password: รหัสใหม่ } : {}),
-      ...(อีเมลใหม่ ? { email: อีเมลใหม่, email_confirm: true } : {}),
-    });
+    const { error: upErr } = มีผล && อีเมลใหม่
+      ? await admin.auth.admin.updateUserById(found.id, { email: อีเมลใหม่, email_confirm: true })
+      : { error: null };
     if (upErr) {
       // เปลี่ยนบัญชีไม่สำเร็จ = คืนคำขอเป็น "รออนุมัติ" ให้ตัดสินใหม่ได้ ไม่ใช่ค้างเป็นอนุมัติแล้วทั้งที่ไม่มีอะไรเปลี่ยน
       const { error: คืนErr } = await admin.from("dealer_account_requests")
@@ -156,19 +149,15 @@ export const PATCH = withErrors("decide-account-request", async (req: NextReques
       return bad(503, "อนุมัติไม่สำเร็จชั่วคราว — ลองใหม่อีกครั้ง");
     }
 
-    // สำเนารหัสให้ HQ เปิดดูได้ (ที่เดียวกับรหัสที่ HQ ตั้งให้)
-    if (รหัสใหม่) {
-      const secret = ใบ.secret as string;
-      const { error } = await admin.from("dealer_login_secrets")
-        .upsert({ dealer_code: code, secret, updated_at: new Date().toISOString(), updated_by: `${prof?.name ?? ""} (อนุมัติคำขอดีลเลอร์)` });
-      if (error) console.error(`[account-requests] เก็บสำเนารหัสของ ${code} ไม่สำเร็จ`, error);
-    }
+    // สำเนารหัส (dealer_login_secrets) ไม่แตะ — รหัสผ่านไม่ได้เปลี่ยนจากการอนุมัติ
     await ล้างรหัสในคำขอ();
-    // การเปลี่ยนที่ผ่านการอนุมัติ ไม่นับโควตาแก้เอง (by_self = false)
-    const { error: logErr } = await admin.from("dealer_account_changes").insert({
-      dealer_code: code, kind: ใบ.kind, old_email: อีเมลใหม่ ? อีเมลเดิม : null, new_email: อีเมลใหม่ || null, by_self: false,
-    });
-    if (logErr) console.error(`[account-requests] บันทึกการเปลี่ยนของ ${code} ไม่สำเร็จ`, logErr);
+    // การเปลี่ยนที่ผ่านการอนุมัติ ไม่นับโควตาแก้เอง (by_self = false) · บันทึกเฉพาะที่มีผลจริง (อีเมล)
+    if (มีผล && อีเมลใหม่) {
+      const { error: logErr } = await admin.from("dealer_account_changes").insert({
+        dealer_code: code, kind: มีผล, old_email: อีเมลเดิม, new_email: อีเมลใหม่, by_self: false,
+      });
+      if (logErr) console.error(`[account-requests] บันทึกการเปลี่ยนของ ${code} ไม่สำเร็จ`, logErr);
+    }
   }
 
   await auditLog(admin, prof,

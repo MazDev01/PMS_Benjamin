@@ -2,8 +2,8 @@
 
 // ── คำขอเปลี่ยนบัญชีเข้าระบบจากดีลเลอร์ (สำนักงานใหญ่อนุมัติ/ปฏิเสธ) ────────────────
 //
-// ที่มา (บอสสั่ง 28 ส.ค. 69): ดีลเลอร์แก้อีเมล/รหัสผ่านเองได้ 2 ครั้งตลอดอายุบัญชี
-//   ครั้งที่ 3 เป็นต้นไปต้องผ่านหน้านี้ก่อน — อนุมัติแล้วระบบเปลี่ยนให้ทันที
+// ที่มา (บอสสั่ง 28 ส.ค. 69 · ปรับ 1–2 ธ.ค. 69): ดีลเลอร์แก้อีเมลเองได้ 2 ครั้งตลอดอายุบัญชี · รหัสผ่านไม่จำกัดและไม่ผ่านการอนุมัติ
+//   แก้อีเมลครั้งที่ 3 เป็นต้นไปต้องผ่านหน้านี้ก่อน — อนุมัติแล้วระบบเปลี่ยนอีเมลให้ทันที
 //   ปฏิเสธแล้วบัญชีไม่ถูกแตะ แต่มีร่องรอยว่าใครปฏิเสธเพราะอะไร
 //
 // การ์ดนี้ซ่อนตัวเองเมื่อไม่มีคำขอเลย — หน้าดีลเลอร์จะได้ไม่มีกล่องว่างค้างอยู่ตลอด
@@ -15,6 +15,7 @@ import type { AccountRequest } from "@pms/shared/lib/data/ports";
 import { friendlyError } from "@pms/shared/lib/friendlyError";
 import { fmtISOToThai } from "@pms/shared/lib/mock";
 import { ยืนยัน } from "@pms/shared/components/ui/ConfirmToast";
+import { ข้อความอนุมัติ } from "@pms/shared/lib/accountQuota";
 
 const ชนิด: Record<AccountRequest["kind"], string> = {
   email: "ขอเปลี่ยนอีเมลเข้าระบบ",
@@ -44,8 +45,9 @@ export function AccountRequestsCard({ onChanged }: { onChanged?: () => void }) {
   async function ตัดสิน(r: AccountRequest, action: "approve" | "reject") {
     const ตกลง = await ยืนยัน({
       หัวข้อ: action === "approve" ? `อนุมัติคำขอของ ${r.dealerCode}?` : `ปฏิเสธคำขอของ ${r.dealerCode}?`,
+      // รหัสผ่านไม่ผ่านการอนุมัติ (บอสตัดสิน 2 ธ.ค. 69) — คำขอเก่าที่มีรหัสผ่าน บอก HQ ว่ามีผลเฉพาะอีเมล
       รายละเอียด: action === "approve"
-        ? `${ชนิด[r.kind]}${r.newEmail ? ` เป็น ${r.newEmail}` : ""} — อนุมัติแล้วมีผลทันที ดีลเลอร์ต้องใช้ค่าใหม่เข้าระบบ`
+        ? ข้อความอนุมัติ(r.kind, r.newEmail)
         : "บัญชีของดีลเลอร์คงเดิม และดีลเลอร์จะเห็นว่าคำขอนี้ปฏิเสธแล้ว",
       ปุ่มตกลง: action === "approve" ? "อนุมัติ" : "ปฏิเสธคำขอ",
       อันตราย: action === "reject",
@@ -86,6 +88,12 @@ export function AccountRequestsCard({ onChanged }: { onChanged?: () => void }) {
             <div style={{ fontSize: "0.7rem", color: "#64748B", marginTop: 2 }}>
               {ชนิด[r.kind]}{r.newEmail ? ` → ${r.newEmail}` : ""} · ส่งคำขอ {fmtISOToThai(String(r.requestedAt).slice(0, 10))}
             </div>
+            {r.kind !== "email" && (
+              <div style={{ fontSize: "0.68rem", color: "#92400E", marginTop: 2 }}>
+                {r.kind === "both" ? "อนุมัติแล้วมีผลเฉพาะอีเมล — รหัสผ่านในคำขอนี้ไม่ถูกใช้" : "คำขอนี้ไม่เปลี่ยนอะไรในบัญชี — อนุมัติ = ปิดคำขอ"}
+                {" "}(รหัสผ่านไม่ต้องผ่านการอนุมัติแล้ว)
+              </div>
+            )}
           </div>
           <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
             <button className="btn btn-secondary btn-sm" disabled={busy === r.id} onClick={() => ตัดสิน(r, "reject")}>

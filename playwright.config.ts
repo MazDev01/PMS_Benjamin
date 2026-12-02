@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { ที่อยู่เว็บ } from "./tests/scenario/sessionPorts";
 import path from "node:path";
 import { ส่งตัวแนบให้ลูก } from "./tests/scenario/testDbFetchKey";   // โหลด = แนบกุญแจของรอบในคำขอที่ไปฐานทดสอบ (โปรเซสหลัก + ทุก worker)
+import { installSocketEvidence } from "./scripts/lib/socketEvidence.mjs";
 
 // /scenario harness — ทดสอบเบราว์เซอร์จริง หลาย persona พร้อมกัน (user / UX / UI)
 // โมโนเรโป: `npm run dev` (turbo) สตาร์ท dealer + hq ที่พอร์ตของโฟลเดอร์นี้ (tests/scenario/sessionPorts.ts) · baseURL = HQ
@@ -18,6 +19,10 @@ import { ส่งตัวแนบให้ลูก } from "./tests/scenario/
 //   สั่งโหมดอื่นได้ผ่าน env (เช่น NEXT_PUBLIC_DATA_SOURCE=supabase npx playwright test …) เพื่อเทียบว่าข้อตกบนโหมดนั้นด้วยไหม
 process.env.NEXT_PUBLIC_DATA_SOURCE ||= "api";
 process.env.PMS_RUN_ID ??= new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 19).replace(/[:T]/g, "-");
+// ── หลักฐานเมื่อการเชื่อมต่อถูกตัด (บอสสั่ง 2 ธ.ค. 69 · scripts/lib/socketEvidence.mjs) ─────────────────────────────────
+//   ไฟล์นี้ถูกโหลดในทุกโปรเซส worker → จดคำขอที่ตก ECONNRESET ฯลฯ (ใช้การเชื่อมต่อซ้ำไหม · ว่างมากี่ ms · คำขอก่อนหน้าบน worker)
+//   ลง <รอบ>-server/socket-errors.jsonl · ทำเฉพาะรอบที่ test-prodbuild ส่ง PMS_SERVER_LOG_DIR · เก็บของอย่างเดียว ไม่ลองซ้ำ ไม่รอ
+installSocketEvidence();
 
 // ── ถือล็อกฐานทดสอบก่อนเปิดเซิร์ฟเวอร์ทดสอบ (26 ต.ค. 69 · ฐานทดสอบเขียนได้เฉพาะผู้ถือล็อก) ─────────────────────────────
 //   ได้ล็อก = ได้กุญแจเขียนของรอบใน env → เซิร์ฟเวอร์ (webServer) และ worker ที่เปิดหลังจากนี้ได้กุญแจด้วย

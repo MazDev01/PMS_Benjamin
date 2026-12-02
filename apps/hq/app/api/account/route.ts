@@ -10,7 +10,9 @@
 //      — ห้ามเชื่อรหัสสาขาที่ส่งมากับคำขอ
 //   2) ต้องกรอกรหัสผ่านปัจจุบันถูกต้อง (ยืนยันด้วยการล็อกอินซ้ำ) — กันคนที่มานั่งหน้าจอที่เปิดค้าง
 //   3) จำกัดความถี่ · บันทึก audit ทุกครั้ง (สำนักงานใหญ่ต้องรู้ว่าใครเปลี่ยนอะไรเมื่อไหร่)
-//   4) แก้เองได้ 2 ครั้งตลอดอายุบัญชี — ครั้งที่ 3 ขึ้นไปกลายเป็น "คำขอ" ที่ยังไม่มีผล
+//   4) เปลี่ยนรหัสผ่านได้ไม่จำกัด · แก้อีเมลเองได้ 2 ครั้งตลอดอายุบัญชี — ครั้งที่ 3 ขึ้นไปกลายเป็น "คำขอ" ที่ยังไม่มีผล
+//      (บอสตัดสิน 1 ธ.ค. 69 "รหัสผ่านไม่จำกัด อีเมลคง 2 ครั้ง" · กติกากลาง lib/accountQuota.ts · เดิมนับทุกการเปลี่ยนรวมกัน)
+//      รหัสผ่านไม่ผ่านการอนุมัติในทุกกรณี — มีคำขอแก้อีเมลค้างก็เปลี่ยนรหัสผ่านได้ · คำขอเก็บเฉพาะอีเมล (บอสตัดสิน 2 ธ.ค. 69)
 //   5) เข้าระบบครั้งแรก (บัญชีที่ HQ สร้างให้) ต้องตั้งรหัสใหม่ก่อน — ครั้งนั้นไม่นับสิทธิ์ข้อ 4 (บอสสั่ง 15 ก.ย. 69)
 
 import { NextResponse, type NextRequest } from "next/server";
@@ -22,14 +24,15 @@ import { ตรวจรหัสผ่านใหม่ } from "@pms/shared/li
 import { สถานะอีเมลติดต่อ, ส่งโค้ดยืนยันอีเมล, ยืนยันโค้ดอีเมล, ส่งโค้ดผู้รับแจ้งเตือน, ยืนยันโค้ดผู้รับแจ้งเตือน, ส่งอีเมลทดสอบ } from "@pms/shared/server/contactEmail";
 import { ตั้งค่าไม่ครบ } from "@pms/shared/lib/configMissing";
 import { อีเมลซ้ำ } from "@pms/shared/lib/emailTaken";
+import { SELF_EMAIL_LIMIT, ชนิดที่นับโควตา, ต้องขออนุมัติ, ข้อความเปลี่ยนสำเร็จ, ข้อความเป็นคำขอ, กันระหว่างคำขอค้าง, ข้อความกันคำขอซ้อน, ข้อความรหัสมีผลอีเมลเป็นคำขอ } from "@pms/shared/lib/accountQuota";
 
 export const runtime = "nodejs";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
-/** จำนวนครั้งที่ดีลเลอร์แก้เองได้ตลอดอายุบัญชี — ต้องตรงกับฝั่งหน้าจอ (accountLocal.SELF_CHANGE_LIMIT) */
-const SELF_LIMIT = 2;
+/** จำนวนครั้งที่ดีลเลอร์แก้อีเมลเองได้ตลอดอายุบัญชี — กติกากลางตัวเดียวกับหน้าจอ/โหมดตัวอย่าง (accountQuota.ts) */
+const SELF_LIMIT = SELF_EMAIL_LIMIT;
 
 /** แอปดีลเลอร์อยู่คนละที่อยู่กับแอปนี้ → ต้องอนุญาตข้ามต้นทางให้เฉพาะที่อยู่ที่เราตั้งไว้เท่านั้น */
 function corsHeaders(req: NextRequest): Record<string, string> {
@@ -107,8 +110,9 @@ class ยังไม่ได้ติดตั้ง extends Error {}
 async function สรุปสถานะ(admin: SupabaseClient, dealerCode: string, email: string) {
   const [changes, pendingRes, rejectedRes, lastChangeRes] = await Promise.all([
     admin.from("dealer_account_changes")
-      // สำนักงานใหญ่คืนสิทธิ์แล้ว (quota_reset_at · 0177) = ไม่นับ แต่ประวัติยังอยู่
-      .select("id", { count: "exact", head: true }).eq("dealer_code", dealerCode).eq("by_self", true).is("quota_reset_at", null),
+      // สำนักงานใหญ่คืนสิทธิ์แล้ว (quota_reset_at · 0177) = ไม่นับ แต่ประวัติยังอยู่ · นับเฉพาะการเปลี่ยนอีเมล (รหัสผ่านไม่จำกัด · 1 ธ.ค. 69)
+      .select("id", { count: "exact", head: true }).eq("dealer_code", dealerCode).eq("by_self", true).is("quota_reset_at", null)
+      .in("kind", [...ชนิดที่นับโควตา]),
     admin.from("dealer_account_requests")
       .select("id, dealer_code, kind, new_email, status, requested_at")
       .eq("dealer_code", dealerCode).eq("status", "pending").maybeSingle(),
@@ -247,8 +251,9 @@ export const POST = withErrors("dealer-account-change", async (req: NextRequest)
     if (e instanceof ยังไม่ได้ติดตั้ง) return json(req, { error: e.message }, 501);
     throw e;
   }
-  if (สถานะ.pending) {
-    return json(req, { error: "มีคำขอที่รอสำนักงานใหญ่อนุมัติอยู่แล้ว — รอผลก่อนส่งคำขอใหม่" }, 409);
+  // มีคำขอค้าง = กันเฉพาะการแก้อีเมลซ้อน · เปลี่ยนรหัสผ่านอย่างเดียวได้ตามปกติ (บอสตัดสิน 2 ธ.ค. 69 · เดิม 409 กันทุกชนิด)
+  if (สถานะ.pending && กันระหว่างคำขอค้าง(kind)) {
+    return json(req, { error: ข้อความกันคำขอซ้อน }, 409);
   }
 
   // ถามก่อนว่าอีเมลใหม่มีคนใช้อยู่ไหม — ทั้งตอนมีผลทันทีและตอนจะเก็บเป็นคำขอ
@@ -258,61 +263,59 @@ export const POST = withErrors("dealer-account-change", async (req: NextRequest)
     return json(req, { error: อีเมลซ้ำ }, 400);
   }
 
-  // ── เกินโควตา → เก็บเป็นคำขอ ยังไม่แตะบัญชีจริง ──
-  if (สถานะ.selfChangesUsed >= SELF_LIMIT) {
-    if (รหัสใหม่ && !dealerSecretReady()) {
-      return json(req, { error: "ระบบยังไม่พร้อมรับคำขอเปลี่ยนรหัสผ่าน — ติดต่อสำนักงานใหญ่" }, 501);
+  // ── เปลี่ยนให้ทันที + บันทึกประวัติ/บันทึกการใช้งาน (อีเมลซ้ำตรวจไปแล้วด้านบน) · คืน null = สำเร็จ ──
+  async function ใช้ทันที(k: "email" | "password" | "both", อีเมล: string, รหัส: string): Promise<NextResponse | null> {
+    const { error: upErr } = await admin.auth.admin.updateUserById(userId, {
+      ...(รหัส ? { password: รหัส } : {}),
+      ...(อีเมล ? { email: อีเมล, email_confirm: true } : {}),
+    });
+    if (upErr) {
+      if (/already|registered|exists/i.test(upErr.message ?? "")) return json(req, { error: อีเมลซ้ำ }, 400);
+      console.error(`[account] เปลี่ยนบัญชีของสาขา ${dealerCode} ไม่สำเร็จ`, upErr);
+      return json(req, { error: "เปลี่ยนบัญชีไม่สำเร็จชั่วคราว — ลองใหม่อีกครั้ง" }, 503);
+    }
+    // เก็บสำเนารหัสให้สำนักงานใหญ่เปิดดูได้ (ที่เดียวกับรหัสที่ HQ ตั้งให้)
+    if (รหัส && dealerSecretReady()) {
+      const secret = encryptSecret(รหัส);
+      if (secret) {
+        const { error } = await admin.from("dealer_login_secrets")
+          .upsert({ dealer_code: dealerCode, secret, updated_at: new Date().toISOString(), updated_by: `${name} (ดีลเลอร์ตั้งเอง)` });
+        if (error) console.error(`[account] เก็บสำเนารหัสของ ${dealerCode} ไม่สำเร็จ`, error);
+      }
+    }
+    const { error: logErr } = await admin.from("dealer_account_changes").insert({
+      dealer_code: dealerCode, kind: k, old_email: อีเมลเดิม, new_email: อีเมล || null, by_self: true,
+    });
+    if (logErr) console.error(`[account] บันทึกการเปลี่ยนของ ${dealerCode} ไม่สำเร็จ`, logErr);
+    await auditLog(admin, { name, role: "DEALER" },
+      k === "email" ? "ดีลเลอร์เปลี่ยนอีเมลเข้าระบบเอง" : k === "password" ? "ดีลเลอร์เปลี่ยนรหัสผ่านเอง" : "ดีลเลอร์เปลี่ยนอีเมลและรหัสผ่านเอง",
+      `${dealerCode}${อีเมล ? ` · ${อีเมล}` : ""}`);
+    return null;
+  }
+
+  // ── แก้อีเมลเกินโควตา → อีเมลเก็บเป็นคำขอ ยังไม่แตะอีเมลจริง ──
+  //   รหัสผ่านไม่ผ่านการอนุมัติในทุกกรณี (บอสตัดสิน 2 ธ.ค. 69): ส่งมาพร้อมกัน = รหัสผ่านมีผลทันทีก่อน · คำขอเก็บเฉพาะอีเมล (ไม่เก็บรหัส)
+  if (ต้องขออนุมัติ(kind, สถานะ.selfChangesUsed)) {
+    if (รหัสใหม่) {
+      const ติด = await ใช้ทันที("password", "", รหัสใหม่);
+      if (ติด) return ติด;
     }
     const { error } = await admin.from("dealer_account_requests").insert({
-      dealer_code: dealerCode, kind,
-      new_email: อีเมลใหม่ || null,
-      secret: รหัสใหม่ ? encryptSecret(รหัสใหม่) : null,
+      dealer_code: dealerCode, kind: "email", new_email: อีเมลใหม่, secret: null,
     });
     if (error) {
       console.error(`[account] เปิดคำขอของสาขา ${dealerCode} ไม่สำเร็จ`, error);
-      return json(req, { error: "ส่งคำขอไม่สำเร็จชั่วคราว — ลองใหม่อีกครั้ง" }, 503);
+      return json(req, { error: รหัสใหม่ ? "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว แต่ส่งคำขอเปลี่ยนอีเมลไม่สำเร็จชั่วคราว — ลองส่งอีเมลใหม่อีกครั้ง" : "ส่งคำขอไม่สำเร็จชั่วคราว — ลองใหม่อีกครั้ง" }, 503);
     }
-    await auditLog(admin, { name, role: "DEALER" }, "ดีลเลอร์ขอเปลี่ยนบัญชีเข้าระบบ", `${dealerCode}${อีเมลใหม่ ? ` · ${อีเมลใหม่}` : ""}`);
+    await auditLog(admin, { name, role: "DEALER" }, "ดีลเลอร์ขอเปลี่ยนบัญชีเข้าระบบ", `${dealerCode} · ${อีเมลใหม่}`);
     return json(req, {
-      applied: false, pending: true,
-      message: "ใช้สิทธิ์แก้เองครบแล้ว — ส่งคำขอให้สำนักงานใหญ่อนุมัติแล้ว การเปลี่ยนจะมีผลเมื่อได้รับอนุมัติ",
+      applied: !!รหัสใหม่, pending: true,
+      message: รหัสใหม่ ? ข้อความรหัสมีผลอีเมลเป็นคำขอ : ข้อความเป็นคำขอ,
     });
   }
 
-  // ── ยังมีโควตา → เปลี่ยนให้ทันที (อีเมลซ้ำตรวจไปแล้วด้านบน) ──
-  const { error: upErr } = await admin.auth.admin.updateUserById(userId, {
-    ...(รหัสใหม่ ? { password: รหัสใหม่ } : {}),
-    ...(อีเมลใหม่ ? { email: อีเมลใหม่, email_confirm: true } : {}),
-  });
-  if (upErr) {
-    if (/already|registered|exists/i.test(upErr.message ?? "")) {
-      return json(req, { error: อีเมลซ้ำ }, 400);
-    }
-    console.error(`[account] เปลี่ยนบัญชีของสาขา ${dealerCode} ไม่สำเร็จ`, upErr);
-    return json(req, { error: "เปลี่ยนบัญชีไม่สำเร็จชั่วคราว — ลองใหม่อีกครั้ง" }, 503);
-  }
-
-  // เก็บสำเนารหัสให้สำนักงานใหญ่เปิดดูได้ (ที่เดียวกับรหัสที่ HQ ตั้งให้)
-  if (รหัสใหม่ && dealerSecretReady()) {
-    const secret = encryptSecret(รหัสใหม่);
-    if (secret) {
-      const { error } = await admin.from("dealer_login_secrets")
-        .upsert({ dealer_code: dealerCode, secret, updated_at: new Date().toISOString(), updated_by: `${name} (ดีลเลอร์ตั้งเอง)` });
-      if (error) console.error(`[account] เก็บสำเนารหัสของ ${dealerCode} ไม่สำเร็จ`, error);
-    }
-  }
-  const { error: logErr } = await admin.from("dealer_account_changes").insert({
-    dealer_code: dealerCode, kind, old_email: อีเมลเดิม, new_email: อีเมลใหม่ || null, by_self: true,
-  });
-  if (logErr) console.error(`[account] บันทึกการเปลี่ยนของ ${dealerCode} ไม่สำเร็จ`, logErr);
-
-  await auditLog(admin, { name, role: "DEALER" },
-    kind === "email" ? "ดีลเลอร์เปลี่ยนอีเมลเข้าระบบเอง" : kind === "password" ? "ดีลเลอร์เปลี่ยนรหัสผ่านเอง" : "ดีลเลอร์เปลี่ยนอีเมลและรหัสผ่านเอง",
-    `${dealerCode}${อีเมลใหม่ ? ` · ${อีเมลใหม่}` : ""}`);
-
-  const เหลือ = Math.max(0, SELF_LIMIT - สถานะ.selfChangesUsed - 1);
-  return json(req, {
-    applied: true, pending: false,
-    message: `เปลี่ยนเรียบร้อย — เหลือสิทธิ์แก้เองอีก ${เหลือ} ครั้ง · สำนักงานใหญ่จะเห็นการเปลี่ยนนี้`,
-  });
+  // ── ยังมีโควตา (หรือเปลี่ยนรหัสผ่านอย่างเดียว) → เปลี่ยนให้ทันที ──
+  const ติด = await ใช้ทันที(kind, อีเมลใหม่, รหัสใหม่);
+  if (ติด) return ติด;
+  return json(req, { applied: true, pending: false, message: ข้อความเปลี่ยนสำเร็จ(kind, สถานะ.selfChangesUsed) });
 });

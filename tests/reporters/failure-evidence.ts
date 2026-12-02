@@ -11,6 +11,7 @@ import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { serverLinesBetween } from "../../scripts/lib/serverLog.mjs";
+import { socketErrorsBetween, formatSocketEvidence } from "../../scripts/lib/socketEvidence.mjs";
 
 const ขอบ = 2_000;
 
@@ -27,7 +28,9 @@ export default class หลักฐานตอนตก implements Reporter {
     mkdirSync(ที่, { recursive: true });
     const หัว = `ข้อ: ${path.basename(test.location.file)}:${test.location.line} › ${test.title}\nครั้งที่: ${r.retry} · สถานะ: ${r.status} · worker ${r.workerIndex}\n` +
       `ช่วงเวลา (เวลาไทย): ${new Date(เริ่ม - ขอบ + 7 * 3_600_000).toISOString().slice(11, 23)} – ${new Date(เริ่ม + r.duration + ขอบ + 7 * 3_600_000).toISOString().slice(11, 23)}\n\n`;
-    writeFileSync(path.join(ที่, "server-log.txt"), หัว + (บรรทัด.length ? บรรทัด.join("\n") : "(เซิร์ฟเวอร์ไม่พิมพ์ข้อความใดในช่วงนี้)") + "\n");
+    // การเชื่อมต่อถูกตัดของ worker นี้ในช่วงของข้อ (scripts/lib/socketEvidence.mjs · บอสสั่ง 2 ธ.ค. 69)
+    const ตัด = socketErrorsBetween(โฟลเดอร์, r.workerIndex, เริ่ม - ขอบ, เริ่ม + r.duration + ขอบ);
+    writeFileSync(path.join(ที่, "server-log.txt"), หัว + (บรรทัด.length ? บรรทัด.join("\n") : "(เซิร์ฟเวอร์ไม่พิมพ์ข้อความใดในช่วงนี้)") + "\n\n" + formatSocketEvidence(ตัด) + "\n");
   }
   printsToStdio() { return false; }
 }
