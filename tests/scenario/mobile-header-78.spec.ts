@@ -13,7 +13,9 @@ test.setTimeout(300_000);
 
 const ดีลเลอร์ = ["/dashboard", "/leads", "/quotations", "/customers", "/calendar", "/files", "/settings", "/settings/account", "/profile"];
 const สำนักงานใหญ่ = ["/hq/dashboard", "/hq/prospects", "/hq/proposals", "/hq/dealers", "/hq/pipeline", "/hq/quote-requests",
-  "/hq/leads", "/hq/quotations", "/hq/customers", "/hq/audit", "/hq/settings", "/hq/users", "/profile"];
+  "/hq/leads", "/hq/quotations", "/hq/customers", "/hq/audit", "/hq/settings", "/hq/users", "/profile",
+  // หน้ารายละเอียดดีลเลอร์ (บอสสั่ง 3 ธ.ค. 69 "ไม่งั้นรอบหน้าอาจกลับไปเป็น 88 โดยไม่มีใครรู้") — RYG = สาขาในข้อมูลตั้งต้นของชุดทดสอบ (tests/fixtures/test-baseline.sql)
+  "/hq/dealers/RYG"];
 const ระยะที่บอสเลือก = 78;
 
 /** ตำแหน่งบนของชื่อหน้า — รอจนแถวปุ่มประจำหน้าลงตัว (ค่าไม่เปลี่ยน 2 ครั้งติด) แล้วคืนค่า */
