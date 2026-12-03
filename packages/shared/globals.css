@@ -1737,6 +1737,10 @@ html.kbd-nav .tab-item:focus-visible, html.kbd-nav .nav-item:focus-visible { out
   .page-title { font-size: 1.5rem; }
 }
 @media (max-width: 640px) {
+  /* ชื่อหน้าชิดบนเท่ากันทุกหน้า = 78px จากขอบจอ (แถบบน 60 + ระยะบน 18 · บอสตัดสิน 3 ธ.ค. 69 "78px (ชิดกว่า)")
+     เดิมแถวหัวหน้าจัดชิดล่าง (align-items: flex-end) — หน้าที่มีปุ่มประจำหน้าในแถวเดียวกัน ปุ่มมือถือสูง 40 > ชื่อหน้า 30
+     ชื่อหน้าถูกดันลงเป็น 88 (8 หน้า เช่น หน้าหลักดีลเลอร์ · ใบค่าแฟรนไชส์ · ตั้งค่า) · ข้อทดสอบ mobile-header-78.spec.ts */
+  .page-header { align-items: flex-start; }
   .topbar-search { flex: 0 0 40px; padding: 0; justify-content: center; }
   .topbar-search span { display: none; }
   /* จอแคบ: ช่องย่อเหลือไอคอน · แตะแล้วขยายเต็มแถบให้พิมพ์ได้ (รายการผลกว้างเท่าช่องที่ขยายแล้ว) */
