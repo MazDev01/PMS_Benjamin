@@ -241,7 +241,7 @@ export default function ProfilePage() {
             <label style={lbl}>เบอร์โทรศัพท์</label>
             <div style={{ position: "relative" }}>
               <Phone size={15} style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: MUTED }} />
-              <input style={inp} value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="08X-XXX-XXXX" />
+              <input style={inp} value={form.phone} onChange={e => set("phone", e.target.value)} placeholder="0XX-XXX-XXXX" />
             </div>
           </div>
 

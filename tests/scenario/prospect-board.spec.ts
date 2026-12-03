@@ -96,7 +96,7 @@ test("[ui·hq] บอร์ดผู้สนใจ 5 คอลัมน์: ล
   await expect(แผง(page).locator("#pc-meet-date"), "ขั้นแรกที่ขาด = ฟอร์มนัดคุย").toBeVisible();
   await แผง(page).locator("#pc-channel").selectOption({ index: 1 });
   await แผง(page).getByRole("button", { name: "บันทึกนัดคุย", exact: true }).click();
-  await expect(แผง(page).getByText("ต้องระบุวันที่นัดคุย"), "ช่องบังคับ").toBeVisible();
+  await expect(แผง(page).getByText("ต้องกรอกวันที่นัดคุย"), "ช่องบังคับ").toBeVisible();
   const พรุ่งนี้ = new Date(Date.now() + 31 * 3_600_000).toISOString().slice(0, 10);
   await แผง(page).locator("#pc-meet-date").fill(พรุ่งนี้);
   await แผง(page).locator("#pc-meet-time").fill("10:30");

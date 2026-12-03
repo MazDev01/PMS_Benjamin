@@ -187,7 +187,7 @@ test("[ui·hq] หน้าตรวจนำเข้า: วันที่ก
   await ชื่อ.fill("  ");
   await ยืนยันแถว.click();
   await expect(ชื่อ, "ชื่อว่าง = กรอบแดง").toHaveAttribute("aria-invalid", "true");
-  await expect(แถว.locator("[data-field-error]"), "ข้อความใต้ช่องชื่อ").toHaveText("ต้องระบุชื่อ");
+  await expect(แถว.locator("[data-field-error]"), "ข้อความใต้ช่องชื่อ").toHaveText("ต้องกรอกชื่อ");
   await expect(นับ("review"), "ยังต้องตรวจ").toHaveAttribute("data-count", "1");
 
   // 3) ขั้นไม่สำเร็จไม่เลือกเหตุผล → กดยืนยัน = ยังต้องตรวจ · ข้อความใต้ช่องเหตุผล

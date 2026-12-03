@@ -55,7 +55,7 @@ export function ProposalPaymentsBox({ proposal, editable, onChanged }: {
   const บังคับ = useRequiredFields();
   async function บันทึก() {
     if (!บังคับ.ตรวจ([
-      { key: "date", label: "วันที่ชำระ", value: วันที่, ข้อความ: "ต้องระบุวันที่ชำระ" },
+      { key: "date", label: "วันที่ชำระ", value: วันที่, ข้อความ: "ต้องกรอกวันที่ชำระ" },
       { key: "amount", label: "ยอดชำระ", value: ยอด > 0 ? ยอด : "", ข้อความ: "ยอดชำระต้องมากกว่า 0" },
       { key: "ref", label: "เลขอ้างอิง", value: อ้างอิง, ข้อความ: ข้อความช่องขีด("เลขอ้างอิงการชำระ") },
     ])) return;

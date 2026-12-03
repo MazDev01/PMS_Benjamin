@@ -43,7 +43,7 @@ import {
 } from "@pms/shared/lib/dealerProspects";
 import {
   ความคืบหน้า, ติดต่อล่าสุดนานเกิน, ขั้นก่อนไม่สำเร็จ, มีบันทึกการติดต่อ, เกณฑ์ไม่ได้ติดต่อ, ไม่ได้ติดต่อเกิน, ติดต่อล่าสุดอ่านง่าย, เหตุยังตั้งดีลเลอร์ไม่ได้,
-  ชื่อขั้นย่อย, type ขั้นย่อยใบ,
+  ชื่อขั้นย่อย, ข้อความยืนยันส่งข้อมูลบริษัท, type ขั้นย่อยใบ,
 } from "@pms/shared/lib/prospectJourney";
 import { useProspectSubStages } from "@pms/shared/lib/useProspectSubStages";
 import { REGIONS, ALL_REGIONS, ALL_PROVINCES, provincesOfRegion, regionOf, ชื่อภาค } from "@pms/shared/lib/provinces";
@@ -135,8 +135,15 @@ export default function HQProspectsPage() {
   const [q, setQ] = useState("");
   // แถบสรุปย้ายมาจากแดชบอร์ด (บอสสั่ง 21 ต.ค. 69) — ผู้สนใจกำลังคุย · จังหวัดที่มีลูกค้าเป้าหมายแต่ยังไม่มีดีลเลอร์ (hq_overview · ใบ 0209)
   const [ภาพรวม, setภาพรวม] = useState<HqOverview["recruit"] | null>(null);
+  // คิดใหม่ทุกครั้งที่รายการผู้สนใจ/ดีลเลอร์เปลี่ยน (รอบที่ 2 ข้อ 22 · 2 ธ.ค. 69) — เดิมโหลดครั้งเดียวตอนเปิดหน้า
+  //   เพิ่มผู้สนใจจังหวัดใหม่ / ตั้งดีลเลอร์แล้ว แถบ "จังหวัดที่มีผู้สนใจแต่ยังไม่มีดีลเลอร์" ค้างค่าเดิมจนโหลดหน้าใหม่
+  //   ตัวนับรุ่นกันผลเก่ากลับมาทีหลังทับผลใหม่
+  const รุ่นภาพรวม = useRef(0);
   useEffect(() => {
-    metricsRepo.hqOverview().then(o => setภาพรวม(o.recruit)).catch(e => logRepoRead("metrics.hqOverview", e));
+    const รุ่น = ++รุ่นภาพรวม.current;
+    metricsRepo.hqOverview().then(o => { if (รุ่น === รุ่นภาพรวม.current) setภาพรวม(o.recruit); }).catch(e => logRepoRead("metrics.hqOverview", e));
+  }, [list, dealers]);
+  useEffect(() => {
     // ?q= (กิจกรรมล่าสุดของแดชบอร์ด) = ค้นชื่อผู้สนใจ
     const คำ = new URLSearchParams(window.location.search).get("q");
     if (คำ) { setQ(คำ); window.history.replaceState(null, "", "/hq/prospects"); }
@@ -159,8 +166,8 @@ export default function HQProspectsPage() {
   // ช่องบังคับของฟอร์มผู้สนใจ (บอสสั่ง 4 พ.ย. 69 · ตัวกลาง) — ชื่อ + เบอร์โทร (ฐานกันอีกชั้น ใบ 0276)
   const บังคับ = useRequiredFields();
   const ชุดบังคับ = (r: Partial<DealerProspect>): ช่องบังคับ[] => [
-    { key: "name", label: "ชื่อผู้ติดต่อ / ชื่อบริษัท", value: r.name, ข้อความ: "ต้องระบุชื่อผู้สนใจ" },
-    { key: "phone", label: "เบอร์โทร", value: r.phone, ข้อความ: "ต้องระบุเบอร์โทร" },
+    { key: "name", label: "ชื่อผู้ติดต่อ / ชื่อบริษัท", value: r.name, ข้อความ: "ต้องกรอกชื่อผู้สนใจ" },
+    { key: "phone", label: "เบอร์โทร", value: r.phone, ข้อความ: "ต้องกรอกเบอร์โทร" },
   ];
   const [saving, setSaving] = useState(false);
   const [stageBusy, setStageBusy] = useState(false);
@@ -195,7 +202,7 @@ export default function HQProspectsPage() {
     ? [{ key: "existingCode", label: "ดีลเลอร์", value: f.existingCode, ข้อความ: "ต้องเลือกดีลเลอร์" }]
     : [
         { key: "code", label: "รหัสดีลเลอร์", value: f.code, ข้อความ: "รหัสดีลเลอร์ต้องเป็นตัวอักษร A–Z 2–5 ตัว (ห้ามมีตัวเลข)" },
-        { key: "name", label: "ชื่อดีลเลอร์", value: f.name, ข้อความ: "ต้องระบุชื่อดีลเลอร์" },
+        { key: "name", label: "ชื่อดีลเลอร์", value: f.name, ข้อความ: "ต้องกรอกชื่อดีลเลอร์" },
         { key: "region", label: "ภาค", value: f.region, ข้อความ: "ต้องเลือกภาคก่อน — รายการจังหวัดขึ้นกับภาคที่เลือก" },
         { key: "province", label: "จังหวัดที่ตั้ง / ที่ดูแล", value: f.province, ข้อความ: "ต้องเลือกจังหวัดที่ดูแล 1 จังหวัดจากรายชื่อ" },
         { key: "address", label: "ที่อยู่บริษัท", value: f.address, ข้อความ: "ต้องกรอกที่อยู่บริษัท (ขึ้นหัวใบเสนอราคา)" },
@@ -475,7 +482,7 @@ export default function HQProspectsPage() {
       if (รายที่เปิด?.id !== p.id) เปิดแผง(p, "proposals"); else setแท็บที่เปิด("proposals");
       setสัญญาณออกใบ(n => n + 1);
     } else if (ฟอร์ม === "profile") {
-      const ตกลง = await ยืนยัน({ หัวข้อ: `ยืนยันว่าส่งข้อมูลบริษัทให้ “${p.name}” แล้ว ?`, รายละเอียด: "ขั้นเลื่อนเป็น “ส่งข้อมูลบริษัทแล้ว” · ย้อนขั้นเองไม่ได้",
+      const ตกลง = await ยืนยัน({ หัวข้อ: `ยืนยันว่าส่งข้อมูลบริษัทให้ “${p.name}” แล้ว ?`, รายละเอียด: ข้อความยืนยันส่งข้อมูลบริษัท,
         ปุ่มตกลง: "ยืนยันส่งแล้ว", ปุ่มกำลังทำ: "กำลังบันทึก…", ทำ: () => เปลี่ยนขั้นของ(p, "profile_sent", undefined, true) });
       if (!ตกลง) ลำดับRef.current = null;   // ยกเลิกกลางทาง = หยุดลำดับ การ์ดอยู่ตามสถานะจริง
     }
@@ -625,7 +632,7 @@ export default function HQProspectsPage() {
     const code = ฟอร์ม.code.trim().toUpperCase();
     if (!/^[A-Z]{2,5}$/.test(code)) { setConvErr("รหัสดีลเลอร์ต้องเป็นตัวอักษร A–Z 2–5 ตัว (ห้ามมีตัวเลข)"); return; }
     if (dealers.some(d => d.code === code)) { setConvErr(`รหัส “${code}” มีอยู่แล้ว`); return; }
-    if (!ฟอร์ม.name.trim()) { setConvErr("ต้องระบุชื่อดีลเลอร์"); return; }
+    if (!ฟอร์ม.name.trim()) { setConvErr("ต้องกรอกชื่อดีลเลอร์"); return; }
     if (!ฟอร์ม.region) { setConvErr("ต้องเลือกภาคก่อน — รายการจังหวัดขึ้นกับภาคที่เลือก"); return; }
     if (!ฟอร์ม.province || !provincesOfRegion(ALL_REGIONS).includes(ฟอร์ม.province)) { setConvErr("ต้องเลือกจังหวัดที่ดูแล 1 จังหวัดจากรายชื่อ"); return; }
     const อีเมล = ฟอร์ม.email.trim();
@@ -741,7 +748,7 @@ export default function HQProspectsPage() {
         <div>
           <FieldLabel htmlFor="pr-phone" required>เบอร์โทร</FieldLabel>
           {/* พิมพ์ได้แต่ตัวเลข ใส่ขีดให้เอง (บอสสั่ง 14 ก.ย. 69) — ตัวจัดรูปแบบเดียวกับฟอร์มลูกค้า/ลูกค้าเป้าหมายของดีลเลอร์ */}
-          <input id="pr-phone" className="form-input" inputMode="tel" value={ร่าง.phone ?? ""} onChange={e => ตั้งค่า("phone", formatPhone(e.target.value))} placeholder="08x-xxx-xxxx" {...บังคับ.ผูก("phone")} />
+          <input id="pr-phone" className="form-input" inputMode="tel" value={ร่าง.phone ?? ""} onChange={e => ตั้งค่า("phone", formatPhone(e.target.value))} placeholder="0XX-XXX-XXXX" {...บังคับ.ผูก("phone")} />
           <FieldError>{บังคับ.ผิด.phone}</FieldError>
         </div>
         <div>
@@ -987,8 +994,8 @@ export default function HQProspectsPage() {
               {/* ล็อกความกว้าง 10 พ.ย. 69 (บอสสั่ง): % ของตาราง รวม 100 · ไม่ขึ้นกับข้อมูล · คิดจากจอ 1366 (ตาราง ≈ 1,042px) */}
               <col style={{ width: "8.5%" }} />{/* ลำดับ — หัว "ลำดับ" + เลข 3 หลัก ห้ามตัด */}
               <col style={{ width: "12.5%" }} />{/* ชื่อ */}
-              <col style={{ width: "11%" }} />
-              <col style={{ width: "10%" }} />
+              <col style={{ width: "9.5%" }} />{/* ชื่อบนโซเชียล (… + hover ดูเต็ม) — ให้เบอร์ 1.5% (รอบที่ 2 ข้อ 23) */}
+              <col style={{ width: "11.5%" }} />{/* เบอร์โทร — "000-000-9301" ห้ามตัด (เดิม 10% ถูกตัดที่จอ 1366 · รอบที่ 2 ข้อ 23 · 2 ธ.ค. 69) */}
               <col style={{ width: "8%" }} />
               <col style={{ width: "9%" }} />
               <col style={{ width: "13%" }} />

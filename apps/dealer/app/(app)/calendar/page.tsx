@@ -25,6 +25,9 @@ const BORDER  = "#e5e7eb";
 const MUTED   = "#6b7280";
 
 const THAI_DAYS = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
+// ชื่อปุ่มลูกศรเลื่อนช่วง (รอบที่ 2 ข้อ 30 · 2 ธ.ค. 69) — เดิมเป็นไอคอนล้วน โปรแกรมอ่านหน้าจออ่านว่า "ปุ่ม" เฉย ๆ
+const ชื่อปุ่มเลื่อน = (view: string, ทาง: "ก่อน" | "ถัดไป") =>
+  `${view === "month" ? "เดือน" : view === "week" ? "สัปดาห์" : "วัน"}${ทาง === "ก่อน" ? "ก่อนหน้า" : "ถัดไป"}`;
 const THAI_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 // "วันนี้ของระบบ" (APP_NOW) — แหล่งเดียวของ "วันนี้" (ไฮไลต์/นำทาง/จัดกลุ่ม) · supabase=จริง / local=ตรึง
 const TODAY = APP_NOW_ISO;
@@ -275,9 +278,9 @@ export default function CalendarPage() {
                 ))}
               </div>
               <div style={{ display: "flex", gap: 6 }}>
-                <button onClick={view === "month" ? prevMonth : view === "week" ? prevWeek : prevDay} className="btn btn-secondary btn-sm" style={{ padding: "6px 10px" }}><ChevronLeft size={16} /></button>
+                <button onClick={view === "month" ? prevMonth : view === "week" ? prevWeek : prevDay} aria-label={ชื่อปุ่มเลื่อน(view, "ก่อน")} title={ชื่อปุ่มเลื่อน(view, "ก่อน")} className="btn btn-secondary btn-sm" style={{ padding: "6px 10px" }}><ChevronLeft size={16} aria-hidden /></button>
                 <button onClick={goToday} className="btn btn-secondary btn-sm" style={{ color: PRIMARY }}>วันนี้</button>
-                <button onClick={view === "month" ? nextMonth : view === "week" ? nextWeek : nextDay} className="btn btn-secondary btn-sm" style={{ padding: "6px 10px" }}><ChevronRight size={16} /></button>
+                <button onClick={view === "month" ? nextMonth : view === "week" ? nextWeek : nextDay} aria-label={ชื่อปุ่มเลื่อน(view, "ถัดไป")} title={ชื่อปุ่มเลื่อน(view, "ถัดไป")} className="btn btn-secondary btn-sm" style={{ padding: "6px 10px" }}><ChevronRight size={16} aria-hidden /></button>
                 <button onClick={() => setสร้างนัด({ date: selectedDate, time: "09:00" })} className="btn btn-primary btn-sm"><Plus size={14} /> นัดหมาย</button>
               </div>
             </div>
@@ -580,8 +583,8 @@ function AddApptModal({ initial, defaultDate, onSave, onClose }: { initial?: App
     if (!บังคับ.ตรวจ([
       { key: "type", label: "ประเภท", value: type, ข้อความ: "ต้องเลือกประเภทกิจกรรม" },
       ...(ต้องผูกลีด ? [{ key: "lead", label: "ลูกค้าเป้าหมาย", value: leadId != null ? "1" : "", ข้อความ: "ต้องเลือกลูกค้าเป้าหมาย" }] : []),
-      { key: "date", label: "วันที่", value: date, ข้อความ: "ต้องระบุวันที่" },
-      { key: "time", label: "เวลา", value: time, ข้อความ: "ต้องระบุเวลา" },
+      { key: "date", label: "วันที่", value: date, ข้อความ: "ต้องกรอกวันที่" },
+      { key: "time", label: "เวลา", value: time, ข้อความ: "ต้องกรอกเวลา" },
     ])) return;
     if (!type) return;   // ตรวจแล้วข้างบน — ให้ TS แคบชนิด
     savingRef.current = true; setSaving(true);
@@ -837,8 +840,8 @@ function NewApptModal({ defaultDate, defaultTime, onClose, onSaved }: { defaultD
     if (!บังคับ.ตรวจ([
       { key: "pick", label: "ลูกค้าเป้าหมาย / ลูกค้า", value: เลือก ? "1" : "", ข้อความ: "ต้องเลือกลูกค้าเป้าหมายหรือลูกค้า" },
       { key: "type", label: "ประเภท", value: type, ข้อความ: "ต้องเลือกประเภทนัดหมาย" },
-      { key: "date", label: "วันที่", value: date, ข้อความ: "ต้องระบุวันที่" },
-      { key: "time", label: "เวลา", value: time, ข้อความ: "ต้องระบุเวลา" },
+      { key: "date", label: "วันที่", value: date, ข้อความ: "ต้องกรอกวันที่" },
+      { key: "time", label: "เวลา", value: time, ข้อความ: "ต้องกรอกเวลา" },
     ])) return;
     if (!type || !เลือก) return;   // ตรวจแล้วข้างบน — ให้ TS แคบชนิด
     savingRef.current = true; setSaving(true);

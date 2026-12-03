@@ -54,9 +54,9 @@ export function DealerEditModal({ dealer, onClose, onSave }: {
 
   async function save() {
     if (!บังคับ.ตรวจ([
-      { key: "name", label: "ชื่อดีลเลอร์", value: form.name, ข้อความ: "ต้องระบุชื่อดีลเลอร์" },
+      { key: "name", label: "ชื่อดีลเลอร์", value: form.name, ข้อความ: "ต้องกรอกชื่อดีลเลอร์" },
       { key: "region", label: "ภาค", value: form.region, ข้อความ: "ต้องเลือกภาคก่อน — รายการจังหวัดขึ้นกับภาคที่เลือก" },
-      { key: "province", label: "จังหวัดที่ตั้ง", value: form.province, ข้อความ: "ต้องระบุจังหวัด" },
+      { key: "province", label: "จังหวัดที่ตั้ง", value: form.province, ข้อความ: "ต้องกรอกจังหวัด" },
     ])) return;
     setBusy(true); setErr("");
     try {

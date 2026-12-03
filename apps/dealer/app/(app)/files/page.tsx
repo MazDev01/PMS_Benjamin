@@ -5,7 +5,7 @@ import { SortableTh } from "@pms/shared/components/ui/SortableTh";
 import { ChevronUp, ChevronDown } from "lucide-react";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { DEALER_FILES_EVENT, normalizeFileCategory, type DealerFile } from "@pms/shared/lib/mock";
+import { DEALER_FILES_EVENT, normalizeFileCategory, fmtISOToThai, type DealerFile } from "@pms/shared/lib/mock";   // วันที่ในตาราง = วันไทย พ.ศ. (รอบที่ 2 ข้อ 26 · เดิม "2026-11-26")
 import { useSales } from "@pms/shared/context/SalesContext";
 import { files as filesRepo, storage as fileStorage } from "@pms/shared/lib/data";
 import { logRepoRead } from "@pms/shared/lib/repoLog";
@@ -454,7 +454,7 @@ export default function FilesPage() {
                         <div style={{ fontSize: "0.65rem", color: MUTED, marginTop: 2 }}>{SOURCE_LABEL[f.source]}</div>
                       </td>
                     )}
-                    {showCol("uploadedAt") && <td style={{ fontSize: "0.72rem", color: MUTED, whiteSpace: "nowrap" }}>{f.uploadedAt}</td>}
+                    {showCol("uploadedAt") && <td style={{ fontSize: "0.72rem", color: MUTED, whiteSpace: "nowrap" }}>{fmtISOToThai(f.uploadedAt)}</td>}
                     <td className="ovf-visible">
                       <div style={{ display: "flex", gap: 5, justifyContent: "flex-end" }}>
                         {/* ไม่มีหน้าต่างพรีวิวในระบบแล้ว — "เปิดอ่าน" เปิดตัวไฟล์จริงในแท็บใหม่
@@ -521,7 +521,7 @@ export default function FilesPage() {
                   </div>
                   <div>
                     <div style={{ fontSize: "0.72rem", fontWeight: 700, color: STEEL, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={f.name}>{f.name}</div>
-                    <div style={{ fontSize: "0.65rem", color: MUTED, marginTop: 3 }}>{f.size || "—"} · {f.uploadedAt}</div>
+                    <div style={{ fontSize: "0.65rem", color: MUTED, marginTop: 3 }}>{f.size || "—"} · {fmtISOToThai(f.uploadedAt)}</div>
                     <div style={{ fontSize: "0.65rem", color: MUTED, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={`${f.uploadedBy} · ${SOURCE_LABEL[f.source]}`}>
                       {f.uploadedBy} · {SOURCE_LABEL[f.source]}
                     </div>

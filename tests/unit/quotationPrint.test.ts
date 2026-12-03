@@ -26,6 +26,15 @@ describe("ยอดเงินบนเอกสาร", () => {
     expect(html).toContain("฿1,070,000");  // รวมสุทธิ
   });
 
+  it("ทุกช่องเงินทศนิยม 2 ตำแหน่ง: มูลค่างาน · VAT · รวม · สุทธิ (บอสตอบ 2 ธ.ค. 69 · รอบที่ 2 C2)", () => {
+    // ตกบนโค้ดเดิม: มูลค่างาน "100,001" (ไม่มีทศนิยม) แต่ VAT "7,000.07" — อ่านคู่กันแล้วเหมือนคนละรูปแบบ
+    const html = buildQuotationHTML(ใบ({ totalValue: 100_001 }), ผู้ออก, undefined, { ...DEFAULT_DOC, vatPercent: 7 });
+    expect(html).toContain("<span>มูลค่างาน</span><span>100,001.00</span>");
+    expect(html).toContain("<span>ภาษีมูลค่าเพิ่ม 7%</span><span>7,000.07</span>");
+    expect(html).toContain("<span>รวมเป็นเงิน</span><span>107,001.07</span>");
+    expect(html).toContain("<span>ยอดชำระสุทธิ</span><span>฿107,001.07</span>");
+  });
+
   it("VAT 0% ต้องพิมพ์ภาษี 0 และรวมสุทธิเท่ายอดก่อน VAT (ห้ามคิด 7% ทับ)", () => {
     const html = buildQuotationHTML(ใบ(), ผู้ออก, undefined, { ...DEFAULT_DOC, vatPercent: 0 });
     expect(html).toContain("ภาษีมูลค่าเพิ่ม 0%");
