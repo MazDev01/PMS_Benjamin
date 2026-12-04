@@ -13,6 +13,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { hasPermission, type Permission } from "@pms/shared/lib/permissions";
 import type { UserRole } from "@pms/shared/lib/mock";
 import { ตั้งค่าไม่ครบ } from "@pms/shared/lib/configMissing";
+import { fetchลองซ้ำอ่าน } from "@pms/shared/lib/readRetryFetch";
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -44,6 +45,7 @@ export async function authorizeAdmin(
   }
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
+    global: { fetch: fetchลองซ้ำอ่าน },   // ลองซ้ำคำสั่งอ่านเมื่อตัวกลางตัดการเชื่อมต่อ (บอสตัดสิน 3 ธ.ค. 69 · lib/readRetryFetch.ts)
   });
 
   // ระยะ 4: ใบผ่านย้ายไปอยู่ใน cookie httpOnly แล้ว (หน้าเว็บแนบ header เองไม่ได้)

@@ -14,6 +14,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { PageError } from "./_page";
 import { BadInput } from "./_valid";
 import { callerToken } from "./_cookie";
+import { fetchลองซ้ำอ่าน } from "@pms/shared/lib/readRetryFetch";
 
 export const runtime = "nodejs";
 
@@ -80,7 +81,8 @@ export function asCaller(req: NextRequest): SupabaseClient | null {
   if (!token || !URL_ || !ANON) return null;
   return createClient(URL_, ANON, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: `Bearer ${token}` } },
+    // ลองซ้ำคำสั่งอ่านเมื่อตัวกลางตัดการเชื่อมต่อ (บอสตัดสิน 3 ธ.ค. 69 · lib/readRetryFetch.ts · ฐานเป็นผู้ตัดสินว่าอ่านหรือเขียน)
+    global: { headers: { Authorization: `Bearer ${token}` }, fetch: fetchลองซ้ำอ่าน },
   });
 }
 
