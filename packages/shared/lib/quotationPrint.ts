@@ -7,6 +7,8 @@ import { loadHQPolicy, fmtISOToThai, type IssuerProfile, type QuotationMock } fr
 // termsAndConditions / validityDays มาจากหน้าตั้งค่าดีลเลอร์ (คีย์ dealer_document_settings เดียวกัน)
 // เดิมไม่ได้ประกาศไว้ → เอกสารพิมพ์เงื่อนไขที่เขียนตายในโค้ด ดีลเลอร์แก้ที่หน้าตั้งค่าไปก็ไม่มีผล
 import { คิดภาษีใบเสนอราคา } from "./quoteTax";
+// ยอดบรรทัด: ใบที่ผู้ใช้บันทึกหลังวิธีปัดใหม่ = ปัดแบบฐาน (บวกได้เท่ามูลค่างาน) · ใบเดิม = แบบเดิม (บอสตัดสิน 4 ธ.ค. 69 · lib/boq.ts)
+import { ยอดบรรทัดของใบ } from "./boq";
 import { คลาสของชนิด, จัดรูปจำนวน, จัดรูปหน่วย, type ชนิดคอลัมน์ } from "./lineItemColumns";
 import { ฟอนต์พิมพ์CSS } from "./printFont";   // Sarabun จากไฟล์ในโปรเจกต์ ไม่โหลด Google ตอนพิมพ์ (บอสสั่ง 12 พ.ย. 69)
 
@@ -75,7 +77,7 @@ export function buildQuotationHTML(q: QuotationMock, issuer: IssuerProfile, cust
   //   จำนวน/หน่วยคนละคอลัมน์ · แนวชิดหัว/ช่องจากชนิดคอลัมน์กลาง (lib/lineItemColumns.ts · บอสสั่ง 30 ต.ค. 69 · เดิมรวมเป็น "38 ตัน")
   const ช่อง = (ช: ชนิดคอลัมน์, ค่า: string) => `<td class="${คลาสของชนิด(ช)}">${ค่า}</td>`;
   const itemRows = (q.lineItems && q.lineItems.length)
-    ? q.lineItems.map((it, i) => `<tr>${ช่อง("ลำดับ", String(i + 1))}${ช่อง("ข้อความ", `<b>${esc(it.name)}</b>`)}${ช่อง("จำนวน", จัดรูปจำนวน(it.qty))}${ช่อง("หน่วย", esc(จัดรูปหน่วย(it.unit)))}${ช่อง("เงิน", n(it.unitPrice))}${ช่อง("เงิน", n(it.qty * it.unitPrice))}</tr>`).join("")
+    ? q.lineItems.map((it, i) => `<tr>${ช่อง("ลำดับ", String(i + 1))}${ช่อง("ข้อความ", `<b>${esc(it.name)}</b>`)}${ช่อง("จำนวน", จัดรูปจำนวน(it.qty))}${ช่อง("หน่วย", esc(จัดรูปหน่วย(it.unit)))}${ช่อง("เงิน", n(it.unitPrice))}${ช่อง("เงิน", n(ยอดบรรทัดของใบ(q, it)))}</tr>`).join("")
     : `<tr>${ช่อง("ลำดับ", "1")}${ช่อง("ข้อความ", `<b>${esc(q.project)}</b><br/><span style="color:#888;font-size:11px">${esc(q.buildingType)} · อาคารสำเร็จรูป</span>`)}${ช่อง("จำนวน", จัดรูปจำนวน(q.area))}${ช่อง("หน่วย", "ตร.ม.")}${ช่อง("เงิน", "-")}${ช่อง("เงิน", n(subtotal))}</tr>`;
   const หัว = (ช: ชนิดคอลัมน์, ข้อความ: string, กว้าง?: number) => `<th class="${คลาสของชนิด(ช)}"${กว้าง ? ` style="width:${กว้าง}px"` : ""}>${ข้อความ}</th>`;
   // อีเมล/เว็บไซต์ต่อจากโทร (ใบ 0289 · บอสเลือก ก 19 พ.ย. 69 · เดิมบันทึกแล้วไม่พิมพ์) · ว่าง = ไม่พิมพ์บรรทัด

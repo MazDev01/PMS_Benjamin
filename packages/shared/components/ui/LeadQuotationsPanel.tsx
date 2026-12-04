@@ -18,7 +18,7 @@ import { REAL_BACKEND } from "@pms/shared/lib/data/config";
 import { type HqQuote, รายการใบลูกค้าจากใบHQ, วันไทยสั้น } from "@pms/shared/lib/quoteRequests";
 import { markupPctOf } from "@pms/shared/lib/boq";
 import { logRepoRead } from "@pms/shared/lib/repoLog";
-import { boqLineItems } from "@pms/shared/lib/boq";
+import { boqLineItems, มูลค่างานจากรายการ, ยอดบรรทัดของใบ, ยอดรวมบรรทัด } from "@pms/shared/lib/boq";
 import { printQuotation } from "@pms/shared/lib/quotationPrint";
 import { quotations as quotationsRepo } from "@pms/shared/lib/data";
 import { ข้อมูลบริษัทที่ขาด, ช่องที่ขาดตอนพิมพ์ } from "@pms/shared/lib/issuerComplete";
@@ -246,7 +246,7 @@ export function LeadQuotationsPanel({ lead, customer, onToast, openCreateSignal,
       //   แล้วไปโผล่ในประวัติการซื้อของลูกค้า (ผู้ตรวจ scn-flow 23 พ.ย. 69) — รายการเป็นของ HQ ไม่ใช่พื้นที่อาคาร
       const พื้นที่ราย = Number(subj.area);
       f.area = Number.isFinite(พื้นที่ราย) && พื้นที่ราย > 0 ? String(พื้นที่ราย) : "";
-      f.price = String(li.reduce((s, it) => s + it.qty * it.unitPrice, 0));
+      f.price = String(ยอดรวมบรรทัด(li));   // ฟอร์ม = กำลังจะบันทึก = วิธีใหม่ (บอสตัดสิน 4 ธ.ค. 69)
     }
     setEditing(null); setForm(f); setMode("create");
   }
@@ -503,7 +503,7 @@ export function LeadQuotationsPanel({ lead, customer, onToast, openCreateSignal,
             <HqMarkupEditor hqLines={ใบHQของฟอร์ม.lineItems} items={form.lineItems}
               readOnly={editing?.status === "won"}
               onChange={li => setForm(p => ({ ...p, lineItems: li, items: String(li.length),
-                price: String(Math.round(li.reduce((s, it) => s + it.qty * it.unitPrice, 0) * 100) / 100) }))} />
+                price: String(ยอดรวมบรรทัด(li)) }))} />
           </>
         ) : editing?.hqQuoteId ? (
           <div style={{ color: "#9ca3af", fontSize: "0.78rem", padding: 12 }}>กำลังโหลดใบ HQ…</div>
@@ -618,7 +618,7 @@ export function LeadQuotationsPanel({ lead, customer, onToast, openCreateSignal,
   if (mode === "view" && editing) {
     const q = editing; const c = quotationStatusColor[q.status];
     const lis = boqLineItems(q);
-    const subtotal = lis.reduce((s, it) => s + it.qty * it.unitPrice, 0) || q.materialCost || q.totalValue;
+    const subtotal = มูลค่างานจากรายการ(q, lis) || q.materialCost || q.totalValue;   // ใบใหม่ = ผลรวมบรรทัดที่ปัด · ใบเดิม = แบบเดิม (lib/boq.ts)
     // ยอดแยก VAT — สูตรกลางเดียวกับฟอร์มและเอกสารที่พิมพ์ (lib/quoteTax.ts) · อัตราที่ตรึงกับใบก่อน ไม่มีค่อยใช้ของสาขา (เหมือนตอนพิมพ์)
     //   (บอสอนุมัติ 22 ต.ค. 69: หน้าดูใบในแผงลีดต้องแยก ยอดรวมก่อน VAT · VAT % · ยอดชำระสุทธิ เหมือนหน้าเดิม)
     const ภาษีใบ = คิดภาษีใบเสนอราคา(subtotal, { vatPercent: q.vatPercent ?? dealerVat, whtPercent: q.whtRate });
@@ -665,7 +665,7 @@ export function LeadQuotationsPanel({ lead, customer, onToast, openCreateSignal,
             { key: "qty", หัว: "จำนวน", ชนิด: "จำนวน", กว้าง: "13%", ค่า: it => จัดรูปจำนวน(it.qty) },
             { key: "unit", หัว: "หน่วย", ชนิด: "หน่วย", กว้าง: "13%", ค่า: it => จัดรูปหน่วย(it.unit) },
             { key: "price", หัว: "ราคา/หน่วย", ชนิด: "เงิน", กว้าง: "20%", ค่า: it => it.unitPrice.toLocaleString("th-TH") },
-            { key: "total", หัว: "ยอด", ชนิด: "เงิน", กว้าง: "20%", สไตล์: () => ({ fontWeight: 700, color: "#003366" }), ค่า: it => fmtFull(it.qty * it.unitPrice) },
+            { key: "total", หัว: "ยอด", ชนิด: "เงิน", กว้าง: "20%", สไตล์: () => ({ fontWeight: 700, color: "#003366" }), ค่า: it => fmtFull(ยอดบรรทัดของใบ(q, it)) },
           ]} ท้าย={
             <tr>
               <td colSpan={5} className="num" style={{ background: "#f7f9fc", fontWeight: 700 }}>{lis.length} รายการ · รวมก่อน VAT</td>

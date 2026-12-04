@@ -10,7 +10,7 @@
 import { DataLink, เป้าลูกค้าของใบ } from "./RecordLink";
 import { Printer, X, ArrowRight, FileText, User, Coins, Layers } from "lucide-react";
 import { quotationStatusLabel, quotationStatusColor, fmtISOToThai, type QuotationMock } from "@pms/shared/lib/mock";
-import { boqLineItems } from "@pms/shared/lib/boq";
+import { boqLineItems, มูลค่างานจากรายการ, ยอดบรรทัดของใบ } from "@pms/shared/lib/boq";
 import { fmtFull, ยอดใบเสนอราคา } from "@pms/shared/lib/format";
 import { คิดภาษีใบเสนอราคา } from "@pms/shared/lib/quoteTax";
 import { printQuotation, type PrintCustomer } from "@pms/shared/lib/quotationPrint";
@@ -97,7 +97,7 @@ function QuoteDocPanel({ q, ทั้งหมด, ผู้รับผิด�
   const sc = quotationStatusColor[q.status];
   const lis = boqLineItems(q);
   // สูตรเดียวกับหน้าดูใบในแผงลีด (LeadQuotationsPanel โหมด view) — ผลรวมรายการก่อน ไม่มีค่อยใช้ยอดที่บันทึก
-  const subtotal = lis.reduce((s, it) => s + it.qty * it.unitPrice, 0) || q.materialCost || q.totalValue;
+  const subtotal = มูลค่างานจากรายการ(q, lis) || q.materialCost || q.totalValue;   // ใบใหม่ = ผลรวมบรรทัดที่ปัด · ใบเดิม = แบบเดิม (lib/boq.ts)
   const ภาษีใบ = คิดภาษีใบเสนอราคา(subtotal, { vatPercent: q.vatPercent ?? dealerVat, whtPercent: q.whtRate });
   const ฉบับ = ฉบับทั้งหมดของใบ(q, ทั้งหมด);
   const หมดอายุ = quoteExpiryISO(q, validityDays);
@@ -170,7 +170,7 @@ function QuoteDocPanel({ q, ทั้งหมด, ผู้รับผิด�
               { key: "qty", หัว: "จำนวน", ชนิด: "จำนวน", กว้าง: "13%", ค่า: it => จัดรูปจำนวน(it.qty) },
               { key: "unit", หัว: "หน่วย", ชนิด: "หน่วย", กว้าง: "13%", ค่า: it => จัดรูปหน่วย(it.unit) },
               { key: "price", หัว: "ราคา/หน่วย", ชนิด: "เงิน", กว้าง: "20%", ค่า: it => it.unitPrice.toLocaleString("th-TH") },
-              { key: "total", หัว: "ยอด", ชนิด: "เงิน", กว้าง: "20%", สไตล์: () => ({ fontWeight: 700, color: "#003366" }), ค่า: it => fmtFull(it.qty * it.unitPrice) },
+              { key: "total", หัว: "ยอด", ชนิด: "เงิน", กว้าง: "20%", สไตล์: () => ({ fontWeight: 700, color: "#003366" }), ค่า: it => fmtFull(ยอดบรรทัดของใบ(q, it)) },
             ]} />
             {/* กล่องยอดรวมชิดขวา กว้างครึ่งหนึ่ง (จอแคบเต็มแถว · .doc-totals) */}
             <div style={{ borderTop: "1px solid #eef0f4", background: "#f7f9fc", padding: "10px 14px" }}>

@@ -302,7 +302,7 @@ export function useNetworkQuotations(): HQQuotation[] {
         id: `LIVE-${q.id}`, quoteNo: q.id,
         dealerCode: dl.code, dealerName: dl.name,
         customer: q.customer, valueNum: q.totalValue,
-        status: q.status, createdAt: fmtISOToThai(q.date), savedAt: q.savedAt, salesDate: วันที่ขายของใบ(q),
+        status: q.status, createdAt: fmtISOToThai(q.date), savedAt: q.savedAt, contentSavedAt: q.contentSavedAt ?? null, salesDate: วันที่ขายของใบ(q),
         salesperson: lead?.assigned ?? `ดีลเลอร์ ${dl.code}`,
         siteProvince: จังหวัดหน้างาน(q, lead),   // จังหวัดหน้างาน = จังหวัดที่ใบเก็บจากฐาน (quotations.province) ก่อน · ไม่มีค่อยใช้ของลีด (lib/hqQuotations.ts)
         productLine: q.project, // ไม่ใช้ประเภทอาคาร (แม่แบบ) — เอาแม่แบบออกทั้งระบบ 16 ต.ค. 69

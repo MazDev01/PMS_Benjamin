@@ -32,6 +32,7 @@ import { quotationStatusLabel, quotationStatusColor, fmtISOToThai } from "@pms/s
 import { fmtBaht, fmtFull } from "@pms/shared/lib/format";
 import { regionDisplay, type QuoteRow } from "@pms/shared/lib/hqQuotations";
 import { PanelSection } from "@pms/shared/components/ui/DetailPanel";
+import { มูลค่างานจากรายการ, ยอดบรรทัดของใบ } from "@pms/shared/lib/boq";
 import { แถบสรุปเอกสาร, กริดรายละเอียด, ช่องกริด } from "@pms/shared/components/ui/DocDetailParts";
 import { ช่อง } from "@pms/shared/lib/fieldLabels";
 import { ตารางรายการ } from "@pms/shared/components/ui/LineItemsTable";
@@ -112,7 +113,7 @@ function QuoteDocWindow({ quote, onClose }: Props) {
 
   // ยอดแยก VAT สูตรกลาง (quoteTax.ts) — ผลรวมรายการก่อน ไม่มีค่อยใช้ยอดที่บันทึก (สูตรเดียวกับหน้าต่างใบของดีลเลอร์)
   //   ใบที่ข้อมูลไม่มีอัตรา VAT = ไม่คิด ขึ้น "-" (ห้ามเดาอัตรา)
-  const subtotal = items.reduce((s, it) => s + it.qty * it.unitPrice, 0) || quote.materialCost || quote.valueNum;
+  const subtotal = มูลค่างานจากรายการ(quote, items) || quote.materialCost || quote.valueNum;   // ใบใหม่ = ผลรวมบรรทัดที่ปัด · ใบเดิม = แบบเดิม (lib/boq.ts)
   const ภาษีใบ = quote.vatPercent != null ? คิดภาษีใบเสนอราคา(subtotal, { vatPercent: quote.vatPercent, whtPercent: quote.whtRate }) : null;
   const แถวยอด: { คีย์: string; ป้าย: string; ค่า: string; หนา?: boolean; เด่น?: boolean; สี?: string }[] = [
     { คีย์: "subtotal", ป้าย: "ยอดรวมก่อน VAT", ค่า: fmtFull(ภาษีใบ?.subtotal ?? subtotal) },
@@ -190,7 +191,7 @@ function QuoteDocWindow({ quote, onClose }: Props) {
                 { key: "qty", หัว: "จำนวน", ชนิด: "จำนวน", กว้าง: "13%", ค่า: li => จัดรูปจำนวน(li.qty) },
                 { key: "unit", หัว: "หน่วย", ชนิด: "หน่วย", กว้าง: "13%", ค่า: li => จัดรูปหน่วย(li.unit) },
                 { key: "price", หัว: "ราคา/หน่วย", ชนิด: "เงิน", กว้าง: "20%", ค่า: li => fmtBaht(li.unitPrice) },
-                { key: "total", หัว: "ยอด", ชนิด: "เงิน", กว้าง: "20%", สไตล์: () => ({ fontWeight: 800, color: "#1F2937" }), ค่า: li => fmtBaht(li.qty * li.unitPrice) },
+                { key: "total", หัว: "ยอด", ชนิด: "เงิน", กว้าง: "20%", สไตล์: () => ({ fontWeight: 800, color: "#1F2937" }), ค่า: li => fmtBaht(ยอดบรรทัดของใบ(quote, li)) },
               ]} />
             )}
             {/* กล่องยอดรวมชิดขวา กว้างครึ่งหนึ่ง (จอแคบเต็มแถว · .doc-totals) — ชุดเดียวกับหน้าต่างใบของดีลเลอร์ */}

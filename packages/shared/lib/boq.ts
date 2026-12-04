@@ -24,9 +24,57 @@ export function boqLineItems(q: BoqSource): QuoteLineItem[] {
   }];
 }
 
-/** ยอดรวมก่อน VAT = Σ(จำนวน × ราคา/หน่วย) */
+// ── ยอดบรรทัดแบบทศนิยมจริง (บอสตัดสิน 4 ธ.ค. 69 "ปัดแต่ละบรรทัดเป็น 2 ตำแหน่งก่อน แล้ว 'มูลค่างาน' = ผลรวมของบรรทัดที่ปัดแล้ว") ──
+//   ฐานคิดแบบนี้อยู่แล้ว (ใบ 0291 quotations_hq_apply_markup: total_value = Σ round(จำนวน × ราคา, 2) · numeric ทศนิยมจริง)
+//   หน้าจอ/หน้าพิมพ์ต้องได้เลขเดียวกับฐานเป๊ะ — คูณด้วยเลขทศนิยมของ JavaScript ไม่ได้: 2.5 × 4.01 = 10.024999999999999 → 10.02 แต่ฐาน = 10.03
+//   ทางนี้: แปลงตัวเลขเป็นจำนวนเต็มตามรูปตัวเลขที่สั้นที่สุด (รูปเดียวกับที่เก็บใน JSON ของฐาน) คูณแบบ BigInt แล้วปัดครึ่งขึ้น (ห่างจากศูนย์) 2 ตำแหน่ง แบบ round ของ Postgres
+const สเกล = (v: number): { n: bigint; s: number } => {
+  const x = Number(v);
+  if (!Number.isFinite(x) || x === 0) return { n: 0n, s: 0 };
+  let t = String(x);
+  if (/e/i.test(t)) t = x.toFixed(12).replace(/0+$/, "").replace(/\.$/, "");   // เลขเล็ก/ใหญ่มาก (ไม่เกิดกับเงินจริง)
+  const ลบ = t.startsWith("-");
+  const [เต็ม, เศษ = ""] = (ลบ ? t.slice(1) : t).split(".");
+  return { n: (ลบ ? -1n : 1n) * BigInt(เต็ม + เศษ), s: เศษ.length };
+};
+/** ยอดบรรทัดเป็นสตางค์ (จำนวนเต็ม) = round(จำนวน × ราคา, 2) แบบฐาน */
+function สตางค์บรรทัด(qty: number, unitPrice: number): bigint {
+  const a = สเกล(qty), b = สเกล(unitPrice);
+  const p = a.n * b.n, s = a.s + b.s;
+  if (s <= 2) return p * 10n ** BigInt(2 - s);
+  const d = 10n ** BigInt(s - 2), ลบ = p < 0n, ค่า = ลบ ? -p : p;
+  let c = ค่า / d;
+  if ((ค่า % d) * 2n >= d) c += 1n;
+  return ลบ ? -c : c;
+}
+/** ยอดบรรทัด = round(จำนวน × ราคา/หน่วย, 2) — เท่าฐานทุกกรณี (ตัวคิดกลาง · ห้ามคูณเองที่อื่น) */
+export function ยอดบรรทัด(qty: number, unitPrice: number): number {
+  return Number(สตางค์บรรทัด(qty, unitPrice)) / 100;
+}
+/** มูลค่างาน = ผลรวมของยอดบรรทัดที่ปัดแล้ว (รวมเป็นสตางค์ ไม่มีเศษลอย) */
+export function ยอดรวมบรรทัด(items: Pick<QuoteLineItem, "qty" | "unitPrice">[]): number {
+  return Number(items.reduce((s, li) => s + สตางค์บรรทัด(li.qty, li.unitPrice), 0n)) / 100;
+}
+
+// ── ใบไหนใช้ตัวคิดกลาง (บอสตัดสิน 4 ธ.ค. 69 "ตัดตามเวลาบันทึก") ─────────────────────────────────────────────
+//   ใบที่ผู้ใช้บันทึกเนื้อหาหลังขึ้นเว็บ (content_saved_at มีค่า · ใบ 0309) = ตัวคิดกลาง บวกตรงทุกช่อง
+//   ใบที่บันทึกก่อน (ใบส่งแล้ว + ใบร่างที่แค่เปิดดู) = แสดง/พิมพ์แบบเดิมทุกตัว (จำนวน × ราคา แบบเลขทศนิยม JS · ผลรวมดิบ)
+//   ใช้กติกาเดียวกันทั้งหน้าพิมพ์และหน้าจอ — ห้ามเขียนเงื่อนไขนี้ซ้ำที่อื่น
+export type ใบที่มีเวลาบันทึก = { contentSavedAt?: string | null };
+export const ใช้ตัวคิดกลาง = (q: ใบที่มีเวลาบันทึก | null | undefined): boolean => !!q?.contentSavedAt;
+/** ยอดบรรทัดที่แสดงของใบนี้ — ใบใหม่ = ยอดบรรทัด (ปัดแบบฐาน) · ใบเดิม = จำนวน × ราคา แบบเดิม (ตัวจัดรูปปัดตอนแสดงเหมือนเดิม) */
+export function ยอดบรรทัดของใบ(q: ใบที่มีเวลาบันทึก | null | undefined, li: Pick<QuoteLineItem, "qty" | "unitPrice">): number {
+  return ใช้ตัวคิดกลาง(q) ? ยอดบรรทัด(li.qty, li.unitPrice) : li.qty * li.unitPrice;
+}
+/** มูลค่างานจากรายการของใบนี้ — ใบใหม่ = ผลรวมบรรทัดที่ปัดแล้ว · ใบเดิม = ผลรวมดิบแบบเดิม */
+export function มูลค่างานจากรายการ(q: ใบที่มีเวลาบันทึก | null | undefined, items: Pick<QuoteLineItem, "qty" | "unitPrice">[]): number {
+  return ใช้ตัวคิดกลาง(q) ? ยอดรวมบรรทัด(items) : items.reduce((s, li) => s + li.qty * li.unitPrice, 0);
+}
+
+/** ยอดรวมก่อน VAT ของรายการที่กำลังทำ = ผลรวมบรรทัดที่ปัดแล้ว (ตัวคิดกลาง · ห้ามคูณเอง)
+ *  แสดงใบที่บันทึกแล้วให้ใช้ มูลค่างานจากรายการ(ใบ, รายการ) — ใบเดิมต้องแสดงแบบเดิม */
 export function boqSubtotal(items: QuoteLineItem[]): number {
-  return items.reduce((s, li) => s + li.qty * li.unitPrice, 0);
+  return ยอดรวมบรรทัด(items);
 }
 
 
