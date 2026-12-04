@@ -1056,6 +1056,9 @@ export type QuotationMock = {
    *  ใช้ทำกราฟรายชั่วโมงของวันนี้เท่านั้น (บอสเลือกทาง ก · 25 ส.ค. 69)
    *  ⚠️ อ่านอย่างเดียว ห้ามส่งกลับไปเขียน — ฐานข้อมูลเป็นเจ้าของ */
   savedAt?: string;
+  /** เวลาที่ผู้ใช้บันทึกเนื้อหาใบ (ใบ 0309 · ฐานตั้งเอง) — มีค่า = ยอดบรรทัด/มูลค่างานใช้ตัวคิดกลาง (lib/boq.ts) · ว่าง = ใบที่บันทึกก่อนวิธีปัดใหม่ แสดงแบบเดิม
+   *  ⚠️ อ่านอย่างเดียว (quoteToRow ตัดทิ้ง) */
+  contentSavedAt?: string | null;
   /** เวลาแก้ล่าสุดของแถว (ฐานใส่เองทุกครั้งที่แก้ · ใบ 0238) — ใช้ทิ้งข่าวอัปเดตสดที่เก่ากว่าหรือเท่ากับของบนจอ (lib/quoteMerge.ts)
    *  ⚠️ อ่านอย่างเดียว ห้ามส่งกลับไปเขียน (quoteToRow ตัดทิ้ง) */
   updatedAt?: string;
@@ -1639,6 +1642,8 @@ export type HQQuotation = {
   createdAt: string;
   /** เวลาที่ระบบบันทึกใบนี้ (มีเฉพาะโหมดต่อฐานข้อมูลจริง) — ดู QuotationMock.savedAt */
   savedAt?: string;
+  /** ดู QuotationMock.contentSavedAt (ใบ 0309) */
+  contentSavedAt?: string | null;
   /** วันที่ของใบในรายงานยอดขาย (YYYY-MM-DD): ใบตอบรับ = วันลูกค้าตอบรับ · ใบอื่น = วันออกใบ (lib/salesDate.ts · ใบ 0260) */
   salesDate?: string | null;
   salesperson: string;

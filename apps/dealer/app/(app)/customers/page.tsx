@@ -37,7 +37,7 @@ const noteColorOf = (cat: string) =>
 import { useUserProfile } from "@pms/shared/lib/useUserProfile";
 import { useDealerSettings } from "@pms/shared/lib/useDealerSettings";
 import type { CustomerNote } from "@pms/shared/lib/data/types";
-import { boqLineItems, boqSubtotal } from "@pms/shared/lib/boq";
+import { boqLineItems, มูลค่างานจากรายการ, ยอดบรรทัดของใบ } from "@pms/shared/lib/boq";
 import { useSales } from "@pms/shared/context/SalesContext";
 import { ExportMenu } from "@pms/shared/components/ui/ExportMenu";
 import { ReportEditor } from "@pms/shared/components/ui/ReportEditor";
@@ -1325,7 +1325,7 @@ export default function CustomersPage(){
         const sc = quotationStatusColor[q.status];
         // BOQ — ใบที่ไม่มี lineItems เก็บไว้ ใช้ materialCost ปั้นเป็นรายการเดียว (ตรรกะเดียวกับหน้าใบเสนอราคา)
         const lis: QuoteLineItem[] = boqLineItems(q);
-        const boqTotal = boqSubtotal(lis);
+        const boqTotal = มูลค่างานจากรายการ(q, lis);   // ใบใหม่ = ผลรวมบรรทัดที่ปัด · ใบเดิม = แบบเดิม (lib/boq.ts)
         const vatPct = q.vatPercent ?? dealerVat;   // สแนปช็อตที่ตรึงไว้กับใบ · ใบเก่าที่ไม่มีค่อยใช้ค่าที่สาขาตั้งไว้
         // ดีลที่ผูกกับใบนี้ → ไทม์ไลน์กิจกรรมจริงของดีล
         const deal = customerDeals.find(l => (q.dealId!=null && l.numId===q.dealId)) ?? customerDeals.find(l=>l.company===q.customer);
@@ -1486,7 +1486,7 @@ export default function CustomersPage(){
                       { key:"qty", หัว:"จำนวน", ชนิด:"จำนวน", กว้าง:"12%", ค่า:li=>จัดรูปจำนวน(li.qty) },
                       { key:"unit", หัว:"หน่วย", ชนิด:"หน่วย", กว้าง:"12%", สไตล์:()=>({color:MUTED}), ค่า:li=>จัดรูปหน่วย(li.unit) },
                       { key:"price", หัว:"ราคา/หน่วย", ชนิด:"เงิน", กว้าง:"18%", ค่า:li=>li.unitPrice.toLocaleString() },
-                      { key:"total", หัว:"ยอด", ชนิด:"เงิน", กว้าง:"18%", สไตล์:()=>({fontWeight:700}), ค่า:li=>fmtMoney(li.qty*li.unitPrice) },
+                      { key:"total", หัว:"ยอด", ชนิด:"เงิน", กว้าง:"18%", สไตล์:()=>({fontWeight:700}), ค่า:li=>fmtMoney(ยอดบรรทัดของใบ(q, li)) },
                     ]} ท้าย={lis.length>0 ? (
                       <>
                         <tr>

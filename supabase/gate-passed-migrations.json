@@ -1,8 +1,8 @@
 {
  "คำอธิบาย": "ใบปรับฐานที่ผ่านรอบตรวจเต็มแล้ว — เขียนโดย scripts/test-prodbuild.mjs เท่านั้น ห้ามแก้มือ (db:push:prod ตรวจกับไฟล์นี้)",
- "บันทึกเมื่อ": "2026-12-04 15:19:25",
- "รอบ": "2026-12-04-14-02-15",
- "จำนวน": 307,
+ "บันทึกเมื่อ": "2026-12-04 16:59:00",
+ "รอบ": "2026-12-04-15-56-17",
+ "จำนวน": 308,
  "ใบ": {
   "0001_schema.sql": "32f78822739ea76e0cab1dee5f4c3ca94838577da2f0b6813165ff5d67753ff4",
   "0002_rls.sql": "0e1fbc253d3553f4b73e3dc080c61cbc8bee4350a286955545ffc1b0a863be7d",
@@ -310,6 +310,13 @@
   "0305_hq_quote_save_stale_guard.sql": "57706fcb4977c44cb946b4594316c4ab0eb85a53e0f4e5a45848c60e1c8609f4",
   "0306_dealer_settings_tax_range.sql": "da0336afb32ba4c32c088fbc80c181a348ec2181e68facafe4ed4d8b6e14137e",
   "0307_quote_next_no_preview.sql": "d2c7f107cf1f21932cd286acaaa1e2a32ffc0cdd4e71212c72210c232bab412e",
-  "0308_lead_contact_format.sql": "134613304b66ca7d9bfa4d9a9fbab1c146a369849c7ac39baff02bdd074db567"
+  "0308_lead_contact_format.sql": "134613304b66ca7d9bfa4d9a9fbab1c146a369849c7ac39baff02bdd074db567",
+  "0309_quote_content_saved_at.sql": "ea31e8eec441cdb92160dc7f50a8f17d949eb34d48c0bd8c415a6a9e67a673e7"
+ },
+ "รอรับทราบ": {
+  "รอบ": "2026-12-04-15-56-17",
+  "ข้อไม่นิ่ง": [
+   "db-rule-tests.spec.ts › [db] hq_direct_dealer — ข้อทดสอบใบ 0287: ดีลเลอร์ HQD (สำนักงานใหญ่ ขายตรง) — นับในยอดรวมทั้งเครือ · ไม่นับเป็นดีล"
+  ]
  }
 }
