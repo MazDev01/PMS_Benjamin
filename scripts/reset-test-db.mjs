@@ -19,6 +19,7 @@ import { createClient } from "@supabase/supabase-js";
 import { readEnvFile } from "./lib/targetEnv.mjs";
 import { warningที่ตก } from "./lib/migrationWarnings.mjs";
 import { ขอล็อกฐานทดสอบ } from "./lib/testDbLock.mjs";
+import { เริ่มตัวกลางใหม่, รอตัวกลางถึงตัวยืนยันตัวตน } from "./lib/testDbGateway.mjs";
 import { อาร์กิวเมนต์psql, ระหว่างล้างฐาน, คอนเทนเนอร์ as คอนเทนเนอร์ฐานทดสอบ } from "./lib/testDbGuard.mjs";
 
 // เขียนฐานทดสอบ = ถือล็อกฐานทดสอบ — เซสชันอื่นใช้ฐานอยู่ (เช่นรอบตรวจเต็ม) = หยุด บอกว่าใคร (scripts/lib/testDbLock.mjs · 22 ต.ค. 69)
@@ -84,6 +85,15 @@ if (!process.argv.includes("--skip-reset")) {
     for (const w of เตือน) console.error(`   ${w.ใบ || "(ไม่ทราบใบ)"}: WARNING${w.รหัส ? ` (${w.รหัส})` : ""} ${w.ข้อความ}`);
     console.error("   SET LOCAL นอก transaction → ใช้ DO $$ begin perform set_config('session_replication_role', 'replica', true); … end $$;");
     process.exit(1);
+  }
+  // ── ①ข ตัวกลางส่งถึงตัวยืนยันตัวตนได้จริง (บอสตัดสิน 3 ธ.ค. 69 · scripts/lib/testDbGateway.mjs) ──────────────────
+  //   ล้างฐานแล้ว IP ของ auth ในเครือข่าย docker สลับได้ แต่ Kong จำ IP เดิม → สร้างบัญชีทดสอบได้ {} (เจอ 3 ธ.ค. 69 ×6 ครั้ง)
+  //   → เริ่ม Kong ของฐานทดสอบใหม่ทุกครั้งหลังล้าง (เฉพาะ pms-dbcheck · ฐาน dev/ฐานจริงไม่แตะ) แล้วถามสุขภาพ auth ผ่าน Kong จนได้ 200 (มีเพดาน)
+  if (ฐานมีตัวกัน()) {
+    console.log(`①ข เริ่มตัวกลาง ${เริ่มตัวกลางใหม่(projectId)} ใหม่ …`);
+    const ถึง = await รอตัวกลางถึงตัวยืนยันตัวตน({ api: API, anon: ANON });
+    if (!ถึง.ok) { console.error(`❌ ตัวกลางยังส่งถึงตัวยืนยันตัวตนไม่ได้หลังถาม ${ถึง.ครั้ง} ครั้ง (สุดท้าย: ${ถึง.สุดท้าย}) — หยุด`); process.exit(1); }
+    console.log(`   ✓ ตัวยืนยันตัวตนตอบผ่านตัวกลาง (ถาม ${ถึง.ครั้ง} ครั้ง)`);
   }
 }
 
