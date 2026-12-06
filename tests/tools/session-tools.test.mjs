@@ -204,6 +204,14 @@ try {
   ผล(!m.ได้ && /ต้อง merge งานที่มีใบ 0004 \(จองโดย/.test(m.ข้อความ) && !existsSync(join(repo, ".git/MERGE_HEAD")),
     "session:merge: merge แล้วเลขใบขาดช่วง (0004 ของอีกเซสชันยังไม่เข้า) → ไม่ merge บอกเลขที่ขาด", m.ข้อความ);
   ผ่านใน(B);
+  // ไฟล์ทำเครื่องหมายเพิ่มไว้ (git add -N) ค้างในโฟลเดอร์หลัก → ไม่ merge · บอกชื่อไฟล์ + วิธีถอด (บอสสั่ง 7 ธ.ค. 69)
+  //   ตกบนโค้ดเดิม: บอกแค่ "มีไฟล์ที่ยังไม่ commit" ไม่บอกว่าไฟล์ไหน/ทำเครื่องหมายไว้/ถอดอย่างไร
+  เขียน(repo, "apps/ค้างเครื่องหมาย.ts", "export const n = 1;\n"); git("add", "-N", "--", "apps/ค้างเครื่องหมาย.ts");
+  m = รัน(repo, "scripts/session-merge.mjs", ["bb"]);
+  ผล(!m.ได้ && /git add -N/.test(m.ข้อความ) && m.ข้อความ.includes("apps/ค้างเครื่องหมาย.ts") && /git reset -- <ไฟล์>/.test(m.ข้อความ)
+    && !existsSync(join(repo, ".git/MERGE_HEAD")) && git("diff", "--name-only", "-z", "--diff-filter=A").split("\0").includes("apps/ค้างเครื่องหมาย.ts"),
+    "session:merge: ไฟล์ทำเครื่องหมายเพิ่ม (git add -N) ค้าง → ไม่ merge · บอกชื่อไฟล์ + วิธีถอด · ไม่แตะเครื่องหมาย", m.ข้อความ);
+  git("reset", "-q", "--", "apps/ค้างเครื่องหมาย.ts"); rmSync(join(repo, "apps/ค้างเครื่องหมาย.ts"));
   m = รัน(repo, "scripts/session-merge.mjs", ["bb"]);
   ผล(m.ได้ && git("log", "-1", "--format=%s").startsWith("merge: session/bb"), "session:merge: ผ่านรอบตรวจ + เลขต่อกัน → merge ได้", m.ข้อความ);
   // สาขาหลักมีงานที่ bb ไม่ได้ตรวจด้วย (apps/หลัก.ts) → ลายนิ้วมือไม่ตรง: ต้องรันรอบตรวจรวม · บอกงานที่รอรวม (aa ตรวจผ่านแล้ว) · ห้ามข้าม

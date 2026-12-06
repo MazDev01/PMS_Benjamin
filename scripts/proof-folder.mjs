@@ -101,14 +101,31 @@ export function ลบ({ ชื่อ, ต้นทาง = ต้นทาง�
   return เป้า;
 }
 
+/** อ่านอาร์กิวเมนต์ของคำสั่ง — --ไฟล์ รับทุกพาธจนถึงตัวเลือกถัดไป (--…) และใส่ --ไฟล์ ซ้ำหลายครั้งได้
+ *  (บอสสั่ง 7 ธ.ค. 69: เดิมรับแค่พาธแรกหลัง --ไฟล์ · "--ไฟล์ a b c" คัดแค่ a ที่เหลือหายเงียบ → พิสูจน์บนโค้ดเดิมไม่ครบไฟล์) */
+export function อ่านคำสั่ง(argv) {
+  const [คำสั่ง, ...a] = argv;
+  const ค่า = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
+  const ไฟล์ = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== "--ไฟล์") continue;
+    let j = i + 1;
+    for (; j < a.length && !a[j].startsWith("--"); j++) ไฟล์.push(a[j]);
+    if (j === i + 1) throw new Error("--ไฟล์ ต้องตามด้วยพาธอย่างน้อย 1 ไฟล์");
+    i = j - 1;
+  }
+  return { คำสั่ง, ชื่อ: ค่า("--ชื่อ"), commit: ค่า("--commit"), ไฟล์ };
+}
+
 // ── รันเป็นคำสั่ง ──
 if (/proof-folder\.mjs$/i.test(process.argv[1] ?? "")) {
-  const [คำสั่ง, ...a] = process.argv.slice(2);
-  const ค่า = (k) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : undefined; };
-  const ไฟล์ = a.flatMap((x, i) => (a[i - 1] === "--ไฟล์" ? [x] : []));
   try {
-    if (คำสั่ง === "สร้าง") console.log(`✓ สร้างโฟลเดอร์พิสูจน์ ${สร้าง({ ชื่อ: ค่า("--ชื่อ"), commit: ค่า("--commit"), ไฟล์ })}`);
-    else if (คำสั่ง === "ลบ") console.log(`✓ ลบโฟลเดอร์พิสูจน์ ${ลบ({ ชื่อ: ค่า("--ชื่อ") })} (ถอดลิงก์ก่อน ปลายทางไม่ถูกแตะ)`);
+    const { คำสั่ง, ชื่อ, commit, ไฟล์ } = อ่านคำสั่ง(process.argv.slice(2));
+    if (คำสั่ง === "สร้าง") {
+      console.log(`✓ สร้างโฟลเดอร์พิสูจน์ ${สร้าง({ ชื่อ, commit, ไฟล์ })}`);
+      if (ไฟล์.length) console.log(`  คัดข้อทดสอบใหม่ ${ไฟล์.length} ไฟล์: ${ไฟล์.join(" · ")}`);
+    }
+    else if (คำสั่ง === "ลบ") console.log(`✓ ลบโฟลเดอร์พิสูจน์ ${ลบ({ ชื่อ })} (ถอดลิงก์ก่อน ปลายทางไม่ถูกแตะ)`);
     else { console.error("ใช้: proof-folder.mjs สร้าง --ชื่อ <ชื่อ> --commit <รหัส> [--ไฟล์ <พาธ> ...] | ลบ --ชื่อ <ชื่อ>"); process.exit(2); }
   } catch (e) { console.error(`✗ ${e.message}`); process.exit(1); }
 }
