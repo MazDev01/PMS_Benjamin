@@ -6,7 +6,10 @@
 --   ตกบนโค้ดก่อนใบ 0287: ใส่ HQD ไม่มีจังหวัดไม่ได้ (ฐานบังคับจังหวัดของดีลเลอร์) · ถ้าใส่ได้ จำนวนดีลเลอร์รวม HQD
 -- ฐานทดสอบหลังใส่ข้อมูลตั้งต้นไม่มีแถว HQD (ข้อมูลตั้งต้นลบดีลเลอร์ที่ไม่ใช่ Z* แบบปิดตัวดัก) → ใส่ในทรานแซกชันนี้ผ่านตัวดักจริง
 -- รัน: docker exec -i <คอนเทนเนอร์ฐานทดสอบ> psql -U postgres -d postgres -X -q -v ON_ERROR_STOP=1 < supabase/tests/hq_direct_dealer.sql
-begin;
+-- repeatable read (บอสสั่ง 7 ธ.ค. 69 · รอบ deploy49 ไม่นิ่ง): ทุกคำสั่งในทรานแซกชันเห็นข้อมูลชุดเดียวกัน — จำนวนดีลเลอร์ที่นับ
+--   กับตัวเลขบนการ์ดมาจากภาพเดียวกัน · ข้ออื่นที่สร้างสาขาพร้อมกัน (เช่น dealer-create-credentials) ทำให้ต่างไม่ได้
+--   เดิม read committed: นับตอนเริ่ม 10 แล้วการ์ดเห็นสาขาที่ข้ออื่นเพิ่ง commit → "ทั้งหมด = 10 — ได้ 11"
+begin isolation level repeatable read;
 create schema hqdtest;
 create function hqdtest.ok(p_cond boolean, p_what text) returns void language plpgsql as $$
 begin if p_cond is not true then raise exception 'FAIL: %', p_what; end if; raise notice 'ok  %', p_what; end $$;
