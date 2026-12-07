@@ -18,7 +18,9 @@
       "passThroughEnv": ["NEXT_PUBLIC_DATA_SOURCE",
         // ฐาน dev (scripts/dev-db.mjs) · กุญแจเขียนฐานทดสอบของผู้ถือล็อก + ตัวสลับกุญแจ (scripts/lib/testDbGuard.mjs · 26 ต.ค. 69)
         "PMS_DB_TARGET", "NEXT_PUBLIC_SUPABASE_URL", "SMTP_PORT",
-        "PMS_TESTDB_LOCK_HELD", "PMS_TESTDB_PG_PASSWORD", "NEXT_PUBLIC_PMS_TESTDB_LOCK", "NODE_OPTIONS"]
+        "PMS_TESTDB_LOCK_HELD", "PMS_TESTDB_PG_PASSWORD", "NEXT_PUBLIC_PMS_TESTDB_LOCK", "NODE_OPTIONS",
+        // เว็บของข้อทดสอบเก็บหน้าที่อุ่นไว้ (playwright.config.ts · packages/shared/lib/devKeepPages.mjs · 7 ธ.ค. 69)
+        "PMS_DEV_KEEP_PAGES"]
     },
     // ไม่แคช (21 ต.ค. 69): แอป dealer/hq ตรวจชนิดโค้ดของ packages/shared ด้วย แต่กุญแจแคชของแอปไม่รวมไฟล์ของ shared
     //   แก้ mock.ts แล้ว typecheck ตอบ "cache hit" ผ่าน ทั้งที่หน้าใบเสนอราคาของ dealer ตรวจไม่ผ่านจริง — ขั้นแรกของรอบปิดด่านพลาดได้

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 import path from "node:path";
 // หัวข้อความปลอดภัยชุดเดียวกันทั้งสองแอป — แก้ที่เดียวมีผลทั้งระบบ
 import { securityHeaderRules } from "../../packages/shared/lib/securityHeaders.mjs";
+// เว็บโหมดพัฒนาของข้อทดสอบเก็บหน้าที่อุ่นไว้ตลอดการรัน (PMS_DEV_KEEP_PAGES=1 จาก playwright.config.ts · 7 ธ.ค. 69)
+import { onDemandEntriesโหมดทดสอบ } from "../../packages/shared/lib/devKeepPages.mjs";
 
 // รุ่น build สำหรับเว็บ demo (โหมดข้อมูลตัวอย่าง) — เปลี่ยนทุก build → ตัวล้างข้อมูลเก่าในเบราว์เซอร์ (lib/data/local/demoBuildReset.ts)
 //   โหมดที่มีฐาน = ค่าว่างคงที่ ไม่ทำให้แคช build ล้างทุกรอบ
@@ -17,6 +19,8 @@ const nextConfig: NextConfig = {
   env: { PMS_APP: "dealer", PMS_BUILD_ID: รุ่นเดโม() },
   // ไม่ประกาศชนิดเซิร์ฟเวอร์ให้คนภายนอกรู้ (ตรวจพบ 27 ส.ค. 69) — ลดข้อมูลตั้งต้นให้คนที่ไล่หาช่องโหว่
   poweredByHeader: false,
+  // ไม่ตั้งตัวแปร = ค่าตั้งต้นของ Next (npm run dev ปกติ · build · เว็บจริงไม่เปลี่ยน) · มีผลเฉพาะ next dev
+  ...onDemandEntriesโหมดทดสอบ(),
   // โฟลเดอร์ .local (โฟลเดอร์เซสชัน · ฐานในเครื่อง · ข้อมูลจริง/กุญแจ · git ไม่เก็บ) ห้ามติดไปกับผล build ของเซิร์ฟเวอร์ (26 พ.ย. 69)
   //   ทางเทียบจากโฟลเดอร์แอป · ข้อทดสอบ tests/tools/local-folder.test.mjs
   outputFileTracingExcludes: { "*": ["../../.local/**", ".local/**"] },
