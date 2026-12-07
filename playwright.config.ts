@@ -18,6 +18,11 @@ import { installSocketEvidence } from "./scripts/lib/socketEvidence.mjs";
 //   ตกในโฟลเดอร์แต่ผ่านในรอบตรวจ (quote-request-files:162 · hq-quote-send-failure:70) · ตั้งตรงนี้ = เซิร์ฟเวอร์ทดสอบ (webServer) + worker + appEnv() ได้ค่าเดียวกัน
 //   สั่งโหมดอื่นได้ผ่าน env (เช่น NEXT_PUBLIC_DATA_SOURCE=supabase npx playwright test …) เพื่อเทียบว่าข้อตกบนโหมดนั้นด้วยไหม
 process.env.NEXT_PUBLIC_DATA_SOURCE ||= "api";
+// ── เว็บโหมดพัฒนาของข้อทดสอบเก็บหน้าที่อุ่นไว้ตลอดการรัน (บอสเลือก ก) อุ่นหน้าก่อนเริ่ม · 7 ธ.ค. 69) ─────────────────────────────
+//   next dev ค่าตั้งต้นทิ้งหน้าที่ไม่มีคนเปิดเกิน 60 วิ เก็บแค่ 5 หน้าล่าสุด → ตัวอุ่นเครื่องใน global-setup อุ่นแล้วหน้าหายก่อนข้อทดสอบมาเปิด
+//   (หน้าแรก ~18.9 วิ ชิดเพดาน navigationTimeout 20 วิ) · ตัวแปรนี้ให้ next.config เก็บหน้าไว้ (packages/shared/lib/devKeepPages.mjs)
+//   รอบตรวจเต็มใช้ next start ไม่มีผล · ข้อทดสอบ tests/unit/devKeepPages.test.ts
+process.env.PMS_DEV_KEEP_PAGES ||= "1";
 process.env.PMS_RUN_ID ??= new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 19).replace(/[:T]/g, "-");
 // ── หลักฐานเมื่อการเชื่อมต่อถูกตัด (บอสสั่ง 2 ธ.ค. 69 · scripts/lib/socketEvidence.mjs) ─────────────────────────────────
 //   ไฟล์นี้ถูกโหลดในทุกโปรเซส worker → จดคำขอที่ตก ECONNRESET ฯลฯ (ใช้การเชื่อมต่อซ้ำไหม · ว่างมากี่ ms · คำขอก่อนหน้าบน worker)
